@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نبض العزازة — العزازة النفيعاب</title>
+    <style>
+        :root {
+            --bg-main: #081412;
+            --card-bg: #102420;
+            --card-alt: #16322d;
+            --gold: #e5a922;
+            --emerald: #18a572;
+            --danger: #d63636;
+            --text-light: #f2f7f5;
+            --text-dim: #a8c0ba;
+            --border: #244c44;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 66px;
+        }
+
+        .app-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(90deg, #0b3d34, #13574a);
+            border-bottom: 2px solid var(--gold);
+            padding: 8px 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .app-topbar h1 { margin: 0; font-size: 1.06em; color: #fff; }
+        .status-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        .live-status-pill {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--emerald);
+            color: #6ef2be;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.7em;
+            font-weight: bold;
+            line-height: 1.25;
+        }
+        .broadcast-sub-label {
+            background: #521212;
+            border: 1px solid #ff6b6b;
+            color: #ffe2e2;
+            padding: 1px 8px;
+            border-radius: 3px;
+            font-size: 0.67em;
+            font-weight: bold;
+            line-height: 1.25;
+        }
+
+        .alert-ticker-wrap {
+            background-color: #3b0d0d;
+            border-bottom: 1px solid var(--danger);
+            color: #ffdede;
+            overflow: hidden;
+            white-space: nowrap;
+            padding: 5px 0;
+            font-size: 0.76em;
+            font-weight: bold;
+        }
+        .alert-ticker-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: tickerMove 18s linear infinite;
+        }
+        @keyframes tickerMove {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .screen-container { padding: 8px 9px; }
+        .app-screen { display: none; }
+        .app-screen.active { display: block; animation: fadeIn 0.2s ease-in; }
+        @keyframes fadeIn { from { opacity: 0.4; } to { opacity: 1; } }
+
+        .search-bar-box { margin-bottom: 10px; }
+        .search-bar-box input { margin-bottom: 0; border-color: var(--gold); background: var(--card-bg); }
+
+        .rect-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-right: 4px solid var(--emerald);
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .rect-card.nafeer-border { border-right-color: var(--danger); }
+        .rect-card.expat-border { border-right-color: var(--gold); }
+        .rect-card.pinned-post {
+            border: 1px solid var(--gold);
+            border-right: 5px solid var(--gold);
+            background: #152b25;
+        }
+
+        .pin-banner {
+            background: rgba(229, 169, 34, 0.16);
+            color: #ffe69c;
+            font-size: 0.76em;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            font-size: 0.82em;
+        }
+        .author-name { color: #ffe69c; font-weight: bold; }
+        .cat-badge {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: #6ef2be;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-size: 0.78em;
+        }
+
+        .nafeer-meta-box { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .nafeer-chip {
+            background: #2c1414;
+            border: 1px solid #692828;
+            color: #ffb8b8;
+            font-size: 0.75em;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .post-title { margin: 0 0 6px; font-size: 1.05em; color: #fff; }
+        .post-text { margin: 0 0 8px; color: var(--text-dim); line-height: 1.55; font-size: 0.9em; }
+        .post-img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+        }
+        .post-footer-date { font-size: 0.74em; color: #849e98; margin-bottom: 8px; }
+
+        .reaction-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .react-btn {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 5px 9px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .react-btn.join-btn { border-color: #703030; color: #ffb8b8; }
+
+        .official-comments-list { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px; }
+        .comment-box-item {
+            background: var(--card-alt);
+            border-right: 3px solid var(--emerald);
+            padding: 7px 9px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+        }
+        .comment-box-item.is-official {
+            background: #2b230d;
+            border-right: 4px solid var(--gold);
+            border: 1px solid #6b5317;
+        }
+        .official-tag {
+            background: var(--gold);
+            color: #111;
+            font-size: 0.7em;
+            font-weight: bold;
+            padding: 1px 5px;
+            border-radius: 2px;
+            margin-right: 5px;
+        }
+
+        .action-links-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; }
+        .toggle-comment-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 5px 9px;
+            border-radius: 3px;
+            font-size: 0.78em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .comment-drawer, .admin-drawer {
+            display: none;
+            margin-top: 8px;
+            background: var(--bg-main);
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+        }
+
+        /* تنبيه إدارة غرفة الاجتماع (مايك 1) */
+        .host-notice-banner {
+            background: linear-gradient(90deg, rgba(229, 169, 34, 0.18), rgba(24, 165, 114, 0.14));
+            border: 1px solid var(--gold);
+            border-right: 4px solid var(--gold);
+            border-radius: 4px;
+            padding: 6px 9px;
+            margin-bottom: 7px;
+            font-size: 0.72em;
+            color: #ffe9a8;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        /* الصفحة المتوسطة المنظمة للبث الصوتي المباشر */
+        .live-voice-stage {
+            background: linear-gradient(180deg, #132e29 0%, #0d1e1b 100%);
+            border: 1.5px solid var(--emerald);
+            border-radius: 5px;
+            padding: 7px 9px;
+            margin-bottom: 7px;
+            text-align: center;
+        }
+        .live-stage-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 3px;
+        }
+        .live-stage-badge {
+            display: inline-block;
+            background: #3b0d0d;
+            border: 1px solid var(--danger);
+            color: #ffb8b8;
+            font-size: 0.68em;
+            font-weight: bold;
+            padding: 1px 7px;
+            border-radius: 3px;
+        }
+        .live-stage-badge.speaking {
+            background: #0d3b26;
+            border-color: var(--emerald);
+            color: #72ffca;
+        }
+        .stage-speaker-name {
+            font-size: 0.83em;
+            font-weight: bold;
+            color: #ffe69c;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stage-listeners-info {
+            font-size: 0.69em;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .voice-meter-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+        .voice-meter-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--emerald), var(--gold));
+            transition: width 0.1s ease;
+        }
+        .stage-actions {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* شبكة 3 أعمدة لتظهر المايكات الخمسة كلها بوضوح في شاشة واحدة */
+        .mics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 7px;
+        }
+        .mic-slot-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 4px;
+            text-align: center;
+        }
+        .mic-slot-card.slot-host {
+            border: 1.5px solid var(--gold);
+            background: #1d3028;
+        }
+        .mic-slot-card.occupied { border-color: var(--emerald); }
+        .mic-slot-card.locked { border-color: var(--danger); opacity: 0.8; }
+        .mic-circle {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 3px;
+            border-radius: 50%;
+            background: var(--card-alt);
+            border: 1.5px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78em;
+        }
+        .mic-slot-card.occupied .mic-circle {
+            border-color: var(--emerald);
+            box-shadow: 0 0 6px rgba(24, 165, 114, 0.45);
+        }
+        .mic-label { font-size: 0.65em; color: var(--gold); font-weight: bold; margin-bottom: 2px; }
+        .mic-holder-name {
+            font-size: 0.67em;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 3px;
+        }
+        .mic-controls { display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+        .mini-btn {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.65em;
+            cursor: pointer;
+            font-family: inherit;
+            line-height: 1.3;
+        }
+        .mini-btn.gold { background: var(--gold); color: #111; border-color: var(--gold); font-weight: bold; }
+        .mini-btn.green { background: var(--emerald); color: #041711; border-color: var(--emerald); font-weight: bold; }
+        .mini-btn.danger { background: #4a1515; border-color: var(--danger); color: #ffd4d4; }
+
+        .attendees-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-right: 3px solid var(--gold);
+            border-radius: 4px;
+            padding: 7px 9px;
+            margin-bottom: 0;
+        }
+        .attendees-list { display: flex; flex-wrap: wrap; gap: 4px; }
+        .attendee-badge {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-size: 0.69em;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        input[type="text"], input[type="password"], select, textarea, input[type="file"] {
+            width: 100%;
+            padding: 9px;
+            margin-bottom: 8px;
+            background: var(--bg-main);
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 0.88em;
+        }
+        .btn-primary {
+            width: 100%;
+            background: var(--emerald);
+            color: #041711;
+            border: none;
+            padding: 10px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 0.92em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-gold {
+            width: 100%;
+            background: var(--gold);
+            color: #111;
+            border: none;
+            padding: 9px;
+            border-radius: 3px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 12px;
+            background: var(--card-bg);
+            border: 1px dashed var(--border);
+            border-radius: 4px;
+            color: var(--text-dim);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            height: 58px;
+            background: #0d1f1c;
+            border-top: 2px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 200;
+        }
+        .nav-tab {
+            flex: 1;
+            height: 100%;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+            font-size: 0.68em;
+            font-weight: bold;
+            cursor: pointer;
+            gap: 2px;
+            padding: 0 2px;
+        }
+        .nav-tab.active {
+            color: var(--gold);
+            background: rgba(229, 169, 34, 0.08);
+            border-top: 3px solid var(--gold);
+        }
+        .nav-icon { font-size: 1.15em; }
+    
+        .designer-contact-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 7px;
+        }
+        .contact-pill-link {
+            display: inline-block;
+            background: var(--card-alt);
+            border: 1px solid var(--gold);
+            color: #ffe69c;
+            text-decoration: none;
+            padding: 4px 9px;
+            border-radius: 3px;
+            font-size: 0.74em;
+            font-weight: bold;
+        }
+        .contact-pill-link.wa {
+            border-color: var(--emerald);
+            color: #72ffca;
+        }
+
+    
+        .speaking-wave-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            height: 14px;
+            margin: 2px auto 3px;
+        }
+        .wave-bar {
+            width: 3px;
+            height: 5px;
+            background: #6ef2be;
+            border-radius: 2px;
+            animation: wavePulse 0.75s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; background: var(--gold); }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.45s; background: var(--gold); }
+        @keyframes wavePulse {
+            0%, 100% { height: 4px; opacity: 0.55; }
+            50% { height: 14px; opacity: 1; }
+        }
+        .mic-slot-card.active-speaker {
+            border-color: #6ef2be;
+            box-shadow: 0 0 10px rgba(24, 165, 114, 0.55);
+        }
+
+    
+        .pinned-highlight-box {
+            background: linear-gradient(90deg, rgba(229, 169, 34, 0.2), rgba(24, 165, 114, 0.16));
+            border: 1px solid var(--gold);
+            border-right: 4px solid var(--gold);
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            font-size: 0.78em;
+            color: #fff3c4;
+        }
+        .wa-share-btn {
+            background: #123c2d;
+            border: 1px solid var(--emerald);
+            color: #72ffca;
+            padding: 5px 9px;
+            border-radius: 3px;
+            font-size: 0.78em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .hand-requests-strip {
+            background: #271f0b;
+            border: 1px solid var(--gold);
+            border-radius: 4px;
+            padding: 6px 8px;
+            margin-bottom: 7px;
+            font-size: 0.72em;
+            color: #ffe89e;
+        }
+        .apk-guide-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-right: 4px solid var(--emerald);
+            border-radius: 4px;
+            padding: 10px 12px;
+            margin-top: 10px;
+        }
+        .apk-guide-list {
+            margin: 6px 0 0;
+            padding-right: 18px;
+            color: var(--text-dim);
+            font-size: 0.78em;
+            line-height: 1.6;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-topbar">
+        <h1>نبض العزازة النفيعاب</h1>
+        <div class="status-stack">
+            <span class="live-status-pill">● منصة القرية</span>
+            <span class="broadcast-sub-label">بث مباشر</span>
+        </div>
+    </div>
+
+    <div class="alert-ticker-wrap">
+        <div class="alert-ticker-text">
+            ⚠️ تنبيه هام: هذا التطبيق مخصص حصرياً لأهالي ومغتربي منطقة العزازة النفيعاب فقط — جميع المنشورات تظهر لكافة الأعضاء ⚠️
+        </div>
+    </div>
+
+    <div class="screen-container">
+
+        <div id="screen-home" class="app-screen active">
+            <div class="search-bar-box">
+                <input type="text" id="feedSearchInput" onkeyup="filterFeedPosts()" placeholder="🔍 ابحث في منشورات القرية، النفير، أو المغتربين...">
+            </div>
+
+            <% if (news.length === 0) { %>
+                <div class="empty-state">
+                    <h3>لا توجد منشورات بعد</h3>
+                    <p>أي منشور يضيفه أي عضو من تبويب <strong>"نشر / هويتي"</strong> سيظهر هنا للجميع فوراً.</p>
+                </div>
+            <% } %>
+
+            <div class="designer-goal-card" id="appVisionCard">
+                <div class="designer-goal-header">
+                    <span>🎯 نظرة عن هدف التطبيق</span>
+                    <button type="button" class="mini-btn" onclick="document.getElementById('appVisionCard').style.display='none'">إخفاء</button>
+                </div>
+                <p class="designer-goal-text">
+                    منصة تجمع أهالي <strong>العزازة النفيعاب</strong> في الداخل والمغتربين في مكان واحد؛ لنقل الأخبار الموثقة، وتنظيم مبادرات النفير، وعقد الاجتماعات الصوتية المباشرة بروح التعاون والتكاتف.
+                </p>
+                <div class="designer-badge-line">
+                    🛠️ مصمم عمار العزازه — تواصل معه لإضافة اقتراح: <span dir="ltr">0118988863</span>
+                </div>
+                <div class="designer-contact-actions">
+                    <a href="tel:0118988863" class="contact-pill-link">📞 اتصال: <span dir="ltr">0118988863</span></a>
+                    <a href="https://wa.me/249118988863" target="_blank" rel="noopener" class="contact-pill-link wa">💬 واتساب الاقتراحات</a>
+                </div>
+            </div>
+            <div id="allPostsContainer">
+                <% news.forEach(item => { %>
+                    <%
+                        let borderClass = '';
+                        if (item.category === 'النفير') borderClass = 'nafeer-border';
+                        if (item.category === 'أخبار المغتربين') borderClass = 'expat-border';
+                        if (item.pinned) borderClass += ' pinned-post';
+                    %>
+                    <div class="rect-card feed-item <%= borderClass %>" data-search="<%= (item.title + ' ' + item.content + ' ' + item.author + ' ' + item.category).toLowerCase() %>">
+                        <% if (item.pinned) { %>
+                            <div class="pin-banner">📌 منشور مثبت من إدارة القرية</div>
+                        <% } %>
+
+                        <div class="post-header">
+                            <span class="author-name">👤 <%= item.author %></span>
+                            <span class="cat-badge"><%= item.category %></span>
+                        </div>
+
+                        <% if (item.category === 'النفير' && (item.nafeerNeed || item.nafeerStatus)) { %>
+                            <div class="nafeer-meta-box">
+                                <% if (item.nafeerNeed) { %><span class="nafeer-chip">الاحتياج: <%= item.nafeerNeed %></span><% } %>
+                                <% if (item.nafeerStatus) { %><span class="nafeer-chip">الحالة: <%= item.nafeerStatus %></span><% } %>
+                            </div>
+                        <% } %>
+
+                        <h3 class="post-title"><%= item.title %></h3>
+                        <p class="post-text"><%= item.content %></p>
+
+                        <% if (item.image) { %>
+                            <img src="<%= item.image %>" alt="<%= item.title %>" class="post-img">
+                        <% } %>
+
+                        <div class="post-footer-date">تاريخ النشر: <%= item.date %></div>
+
+                        <div class="reaction-row">
+                            <form action="/react/<%= item.id %>/like" method="POST" style="margin:0;">
+                                <button type="submit" class="react-btn">👍 أؤيد / مبارك (<%= item.likes || 0 %>)</button>
+                            </form>
+                            <button type="button" class="wa-share-btn" onclick="sharePostWhatsApp(<%- JSON.stringify(item.title) %>, <%- JSON.stringify(item.category) %>)">📤 مشاركة واتساب</button>
+                            <% if (item.category === 'النفير') { %>
+                                <form action="/react/<%= item.id %>/join" method="POST" style="margin:0;">
+                                    <button type="submit" class="react-btn join-btn">🤝 سأشارك في النفير (<%= item.participants || 0 %>)</button>
+                                </form>
+                            <% } %>
+                        </div>
+
+                        <% if (item.comments && item.comments.length > 0) { %>
+                            <div class="official-comments-list">
+                                <% item.comments.forEach(comment => { %>
+                                    <div class="comment-box-item <%= comment.isOfficial ? 'is-official' : '' %>">
+                                        <div style="display:flex; justify-content:space-between; font-size:0.8em; margin-bottom:4px;">
+                                            <span style="color:#ffe69c; font-weight:bold;">
+                                                <%= comment.author %>
+                                                <% if (comment.isOfficial) { %>
+                                                    <span class="official-tag">تعليق رسمي</span>
+                                                <% } %>
+                                            </span>
+                                            <span style="color:#8da6a0;"><%= comment.time %></span>
+                                        </div>
+                                        <p style="margin:0; font-size:0.88em;"><%= comment.text %></p>
+                                    </div>
+                                <% }); %>
+                            </div>
+                        <% } %>
+
+                        <div class="action-links-row">
+                            <button type="button" class="toggle-comment-btn" onclick="toggleBox('comment-drawer-<%= item.id %>')">
+                                💬 تعليق / رد رسمي
+                            </button>
+                            <button type="button" class="toggle-comment-btn" onclick="toggleBox('admin-drawer-<%= item.id %>')">
+                                ⚙️ إدارة
+                            </button>
+                        </div>
+
+                        <div id="comment-drawer-<%= item.id %>" class="comment-drawer">
+                            <form action="/add-comment/<%= item.id %>" method="POST" onsubmit="return fillCommentAuthor(this)">
+                                <input type="text" name="author" class="auto-author-input" placeholder="الاسم والصفة" required>
+                                <textarea name="text" rows="2" placeholder="اكتب التعليق..." required></textarea>
+                                <label style="display:flex; align-items:center; gap:6px; font-size:0.84em; color:#ffe69c; margin-bottom:8px;">
+                                    <input type="checkbox" name="isOfficial" value="yes" style="width:auto; margin:0;">
+                                    نشر كـ "تعليق رسمي"
+                                </label>
+                                <button type="submit" class="btn-gold">إرسال التعليق</button>
+                            </form>
+                        </div>
+
+                        <div id="admin-drawer-<%= item.id %>" class="admin-drawer">
+                            <form action="/admin/post/<%= item.id %>" method="POST" style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <input type="password" name="pin" placeholder="رمز الإدارة (1234)" required style="flex:1; min-width:120px; margin:0;">
+                                <button type="submit" name="action" value="pin" class="mini-btn gold"><%= item.pinned ? 'إلغاء التثبيت' : 'تثبيت' %></button>
+                                <button type="submit" name="action" value="delete" class="mini-btn danger">حذف المنشور</button>
+                            </form>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <div id="screen-nafeer" class="app-screen">
+            <h2 style="margin-top:0; font-size:1.05em; color:#ff8a8a; border-bottom:1px solid var(--border); padding-bottom:6px;">🤝 نفير ومبادرات العزازة النفيعاب</h2>
+            <% const nafeerList = news.filter(i => i.category === 'النفير'); %>
+            <% if (nafeerList.length === 0) { %>
+                <div class="empty-state">لا توجد نداءات نفير منشورة حالياً.</div>
+            <% } %>
+            <% nafeerList.forEach(item => { %>
+                <div class="rect-card nafeer-border">
+                    <div class="post-header">
+                        <span class="author-name">👤 <%= item.author %></span>
+                        <span class="cat-badge">النفير</span>
+                    </div>
+                    <div class="nafeer-meta-box">
+                        <% if (item.nafeerNeed) { %><span class="nafeer-chip">الاحتياج: <%= item.nafeerNeed %></span><% } %>
+                        <% if (item.nafeerStatus) { %><span class="nafeer-chip">الحالة: <%= item.nafeerStatus %></span><% } %>
+                    </div>
+                    <h3 class="post-title"><%= item.title %></h3>
+                    <p class="post-text"><%= item.content %></p>
+                    <% if (item.image) { %><img src="<%= item.image %>" class="post-img"><% } %>
+                </div>
+            <% }); %>
+        </div>
+
+        <div id="screen-expats" class="app-screen">
+            <h2 style="margin-top:0; font-size:1.05em; color:var(--gold); border-bottom:1px solid var(--border); padding-bottom:6px;">✈️ ركن مغتربي العزازة النفيعاب</h2>
+            <% const expatList = news.filter(i => i.category === 'أخبار المغتربين'); %>
+            <% if (expatList.length === 0) { %>
+                <div class="empty-state">لا توجد منشورات في قسم المغتربين حالياً.</div>
+            <% } %>
+            <% expatList.forEach(item => { %>
+                <div class="rect-card expat-border">
+                    <div class="post-header">
+                        <span class="author-name">👤 <%= item.author %></span>
+                        <span class="cat-badge">أخبار المغتربين</span>
+                    </div>
+                    <h3 class="post-title"><%= item.title %></h3>
+                    <p class="post-text"><%= item.content %></p>
+                    <% if (item.image) { %><img src="<%= item.image %>" class="post-img"><% } %>
+                </div>
+            <% }); %>
+        </div>
+
+        <div id="screen-meeting" class="app-screen">
+            <!-- تنبيه واضح بأن مايك 1 هو مدير غرفة الاجتماع والمسؤول عن إتاحة فرصة التكلم -->
+            <div class="host-notice-banner">
+                👑 تنبيه الغرفة: <strong>مايك 1 هو مدير غرفة الاجتماع</strong> والمسؤول عن إتاحة فرصة التكلم ودعوة الحضور وقفل أو فتح المايكات.
+            </div>
+
+            <!-- المنصة المتوسطة للصوت والحضور -->
+            <div class="live-voice-stage">
+                <div class="live-stage-top">
+                    <span id="liveStageBadge" class="live-stage-badge">● وضع الاستماع</span>
+                    <span id="voiceHardwareStatus" style="font-size:0.68em; color:#6ef2be;">المايك: جاهز</span>
+                </div>
+                <div id="stageSpeakerName" class="stage-speaker-name">لا يوجد متحدث نشط الآن</div>
+                <div id="stageListenersInfo" class="stage-listeners-info">
+                    <span id="meetingTopicText"><%= meeting.topic %></span> • الحضور: <strong id="stageListenersCount">0</strong>
+                </div>
+                <div class="voice-meter-bar">
+                    <div id="voiceMeterFill" class="voice-meter-fill"></div>
+                </div>
+                <div class="stage-actions">
+                    <button type="button" class="mini-btn gold" onclick="meetingAction('join')">دخول</button>
+                    <button type="button" class="mini-btn danger" onclick="meetingAction('leave')">خروج</button>
+                    <button type="button" id="toggleSpeakBtn" class="mini-btn green" onclick="toggleLiveSpeaking()">🎤 تكلم</button>
+                    <button type="button" id="toggleListenBtn" class="mini-btn gold" onclick="toggleRoomListening()">🔊 سماع</button>
+                    <button type="button" id="requestMicBtn" class="mini-btn gold" onclick="toggleMicRequest()">✋ طلب مايك</button>
+                </div>
+            </div>
+
+            <!-- المايكات الخمسة في شاشة واحدة -->
+            <div class="hand-requests-strip" id="handRequestsBox" style="display:none;"><div style="font-weight:bold; margin-bottom:4px;">✋ طلبات التكلم المرفوعة لمدير مايك 1:</div><div id="handRequestsList" style="display:flex; flex-wrap:wrap; gap:4px;"></div></div>
+            <div class="mics-grid" id="micsGridContainer"></div>
+
+            <!-- قائمة الحضور ودعوة المتحدثين -->
+            <div class="attendees-box">
+                <div style="font-size:0.74em; color:#ffe69c; font-weight:bold; margin-bottom:4px;">
+                    👥 الحضور في الغرفة (<span id="attendeesCount">0</span>)
+                </div>
+                <div class="attendees-list" id="attendeesListContainer"></div>
+            </div>
+        </div>
+
+        <div id="screen-publish" class="app-screen">
+            <div class="rect-card expat-border">
+                <h3 style="margin-top:0; color:var(--gold); font-size:0.98em;">1. توثيق الهوية (إلزامي للنشر والاجتماع)</h3>
+                <input type="text" id="regName" placeholder="اكتب اسمك الكامل (مثال: محمد النفيعابي)">
+                <select id="regRole">
+                    <option value="داخل العزازة النفيعاب">داخل العزازة النفيعاب</option>
+                    <option value="مغترب">مغترب</option>
+                    <option value="إدارة / لجنة القرية">إدارة / لجنة القرية</option>
+                </select>
+                <button type="button" class="btn-gold" onclick="saveIdentity()">حفظ وتوثيق اسمي</button>
+            </div>
+
+            <div class="rect-card">
+                <h3 style="margin-top:0; color:#6ef2be; font-size:0.98em;">2. إنشاء منشور جديد (يظهر للجميع في الرئيسية)</h3>
+                <form action="/add-post" method="POST" enctype="multipart/form-data" onsubmit="return validateAndAttachAuthor()">
+                    <input type="hidden" name="author" id="hiddenPostAuthor">
+                    <select name="category" id="postCategorySelect" onchange="toggleNafeerFields()">
+                        <option value="جديد القرية">جديد القرية</option>
+                        <option value="النفير">النفير</option>
+                        <option value="أخبار المغتربين">أخبار المغتربين</option>
+                    </select>
+
+                    <div id="nafeerExtraFields" style="display:none;">
+                        <select name="nafeerNeed">
+                            <option value="">-- اختر نوع الاحتياج للنفير --</option>
+                            <option value="جهد ميداني ومشاركة">جهد ميداني ومشاركة</option>
+                            <option value="دعم مادي">دعم مادي</option>
+                            <option value="معدات ومواد">معدات ومواد</option>
+                            <option value="اجتماع تشاوري">اجتماع تشاوري</option>
+                        </select>
+                        <select name="nafeerStatus">
+                            <option value="مفتوح الآن">حالة النفير: مفتوح الآن</option>
+                            <option value="قيد التنفيذ">حالة النفير: قيد التنفيذ</option>
+                            <option value="مكتمل">حالة النفير: مكتمل</option>
+                        </select>
+                    </div>
+
+                    <input type="text" name="title" placeholder="عنوان الخبر أو النفير" required>
+                    <textarea name="content" rows="4" placeholder="اكتب التفاصيل هنا..." required></textarea>
+                    <label style="display:block; font-size:0.82em; color:var(--text-dim); margin-bottom:4px;">إرفاق صورة من الاستوديو (اختياري):</label>
+                    <input type="file" name="image" accept="image/*">
+                    <button type="submit" class="btn-primary">نشر للجميع في الرئيسية</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-tab active" onclick="switchTab('home', this)">
+            <span class="nav-icon">🏠</span>
+            <span>الرئيسية</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('nafeer', this)">
+            <span class="nav-icon">🤝</span>
+            <span>النفير</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('expats', this)">
+            <span class="nav-icon">✈️</span>
+            <span>المغتربين</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('meeting', this)">
+            <span class="nav-icon">🎙️</span>
+            <span>اجتماع</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('publish', this)">
+            <span class="nav-icon">➕</span>
+            <span>نشر / هويتي</span>
+        </button>
+    </div>
+
+    <script>
+        let localAudioStream = null;
+        let audioCtx = null;
+        let analyser = null;
+        let meterInterval = null;
+        let isSpeakingLive = false;
+        let isListeningRoom = false;
+
+        function switchTab(screenName, btnElement) {
+            document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('screen-' + screenName).classList.add('active');
+            btnElement.classList.add('active');
+            window.scrollTo(0, 0);
+            if (screenName === 'meeting') refreshMeetingState();
+        }
+
+        function toggleBox(id) {
+            const box = document.getElementById(id);
+            box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function sharePostWhatsApp(title, category) {
+            const msg = encodeURIComponent('📌 [' + category + '] — ' + title + '\nمنصة نبض العزازة النفيعاب');
+            window.open('https://wa.me/?text=' + msg, '_blank', 'noopener');
+        }
+        function toggleMicRequest() {
+            const userLabel = getCurrentUserLabel();
+            if (!userLabel) {
+                alert('يرجى تسجيل اسمك أولاً من تبويب "نشر / هويتي" لرفع طلب المايك.');
+                return;
+            }
+            const alreadyRequested = Array.isArray(lastMeetingState.handRequests) && lastMeetingState.handRequests.includes(userLabel);
+            meetingAction(alreadyRequested ? 'cancel_request_mic' : 'request_mic');
+        }
+        function toggleNafeerFields() {
+            const cat = document.getElementById('postCategorySelect').value;
+            document.getElementById('nafeerExtraFields').style.display = (cat === 'النفير') ? 'block' : 'none';
+        }
+
+        function filterFeedPosts() {
+            const q = document.getElementById('feedSearchInput').value.trim().toLowerCase();
+            document.querySelectorAll('.feed-item').forEach(card => {
+                const text = card.getAttribute('data-search') || '';
+                card.style.display = text.includes(q) ? 'block' : 'none';
+            });
+        }
+
+        function getCurrentUserLabel() {
+            const name = localStorage.getItem('azaza_user_name') || '';
+            const role = localStorage.getItem('azaza_user_role') || '';
+            return name ? `${name} (${role})` : '';
+        }
+
+        function updateUIIdentity() {
+            const name = localStorage.getItem('azaza_user_name');
+            const role = localStorage.getItem('azaza_user_role');
+            if (name) {
+                document.getElementById('regName').value = name;
+                document.getElementById('regRole').value = role || 'داخل العزازة النفيعاب';
+                document.querySelectorAll('.auto-author-input').forEach(inp => {
+                    inp.value = `${name} (${role})`;
+                });
+            }
+        }
+
+        function saveIdentity() {
+            const name = document.getElementById('regName').value.trim();
+            const role = document.getElementById('regRole').value;
+            if (!name) {
+                alert('يرجى كتابة اسمك الكامل أولاً.');
+                return;
+            }
+            localStorage.setItem('azaza_user_name', name);
+            localStorage.setItem('azaza_user_role', role);
+            updateUIIdentity();
+            alert('تم توثيق اسمك بنجاح: ' + name);
+        }
+
+        function validateAndAttachAuthor() {
+            const name = localStorage.getItem('azaza_user_name');
+            const role = localStorage.getItem('azaza_user_role');
+            if (!name) {
+                alert('تنبيه: يجب تسجيل اسمك في الخانة رقم (1) بالأعلى قبل النشر.');
+                document.getElementById('regName').focus();
+                return false;
+            }
+            document.getElementById('hiddenPostAuthor').value = `${name} - ${role}`;
+            return true;
+        }
+
+        function fillCommentAuthor(form) {
+            const label = getCurrentUserLabel();
+            const input = form.querySelector('.auto-author-input');
+            if (!input.value.trim() && label) {
+                input.value = label;
+            }
+            return true;
+        }
+
+        async function toggleLiveSpeaking() {
+            const speakBtn = document.getElementById('toggleSpeakBtn');
+            const statusLabel = document.getElementById('voiceHardwareStatus');
+            const meterFill = document.getElementById('voiceMeterFill');
+
+            if (!isSpeakingLive) {
+                try {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        alert('المتصفح يتطلب اتصالاً آمناً (HTTPS أو localhost) لتشغيل الميكروفون.');
+                        return;
+                    }
+                    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioCtx.createMediaStreamSource(localAudioStream);
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    source.connect(analyser);
+
+                    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    meterInterval = setInterval(() => {
+                        analyser.getByteFrequencyData(dataArray);
+                        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+                        const pct = Math.min(100, Math.round((avg / 128) * 100));
+                        meterFill.style.width = pct + '%';
+                    }, 100);
+
+                    isSpeakingLive = true;
+                    speakBtn.textContent = '⏹️ إيقاف';
+                    speakBtn.className = 'mini-btn danger';
+                    statusLabel.textContent = 'يبث 🔴';
+                } catch (e) {
+                    alert('تعذر تشغيل الميكروفون. تأكد من منح الإذن للمتصفح.');
+                }
+            } else {
+                if (meterInterval) clearInterval(meterInterval);
+                if (localAudioStream) {
+                    localAudioStream.getTracks().forEach(t => t.stop());
+                    localAudioStream = null;
+                }
+                if (audioCtx) {
+                    audioCtx.close();
+                    audioCtx = null;
+                }
+                meterFill.style.width = '0%';
+                isSpeakingLive = false;
+                speakBtn.textContent = '🎤 تكلم';
+                speakBtn.className = 'mini-btn green';
+                statusLabel.textContent = 'المايك: جاهز';
+            }
+        }
+
+        function toggleRoomListening() {
+            const listenBtn = document.getElementById('toggleListenBtn');
+            isListeningRoom = !isListeningRoom;
+            if (isListeningRoom) {
+                listenBtn.textContent = '🔊 مستمع';
+                listenBtn.className = 'mini-btn green';
+            } else {
+                listenBtn.textContent = '🔊 سماع';
+                listenBtn.className = 'mini-btn gold';
+            }
+        }
+
+        async function meetingAction(action, slot = null, targetUser = null) {
+            const userLabel = getCurrentUserLabel();
+            if (!userLabel) {
+                alert('يرجى تسجيل اسمك أولاً من تبويب "نشر / هويتي" للدخول إلى غرفة الاجتماع.');
+                return;
+            }
+            const res = await fetch('/api/meeting/action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, userName: userLabel, slot, targetUser })
+            });
+            const data = await res.json();
+            renderMeeting(data);
+        }
+
+        async function refreshMeetingState() {
+            try {
+                const res = await fetch('/api/meeting');
+                const data = await res.json();
+                renderMeeting(data);
+            } catch (e) {}
+        }
+
+        function renderMeeting(state) {
+            const currentUser = getCurrentUserLabel();
+            const isHost = state.mics[0] && state.mics[0].holder === currentUser;
+
+            document.getElementById('meetingTopicText').textContent = state.topic;
+            document.getElementById('attendeesCount').textContent = state.attendees.length;
+            document.getElementById('stageListenersCount').textContent = state.attendees.length;
+
+            const activeMic = state.mics.find(m => m.holder && !m.muted);
+            const stageBadge = document.getElementById('liveStageBadge');
+            const stageSpeaker = document.getElementById('stageSpeakerName');
+
+            if (activeMic) {
+                stageBadge.textContent = `● بث — مايك ${activeMic.slot}`;
+                stageBadge.className = 'live-stage-badge speaking';
+                stageSpeaker.innerHTML = `المتحدث: ${activeMic.holder} <span class="speaking-wave-box" style="vertical-align:middle;"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></span>`;
+            } else {
+                stageBadge.textContent = '● وضع الاستماع';
+                stageBadge.className = 'live-stage-badge';
+                stageSpeaker.textContent = 'لا يوجد متحدث نشط الآن';
+            }
+
+            // ترتيب العرض: مايك 1 ثم مايك 2 ثم مايك 3 ثم مايك 4 ثم مايك 5
+            const orderedMics = [...state.mics].sort((a, b) => a.slot - b.slot);
+            const grid = document.getElementById('micsGridContainer');
+            grid.innerHTML = '';
+
+            orderedMics.forEach(mic => {
+                const isMine = mic.holder === currentUser;
+                const isSpeakingNow = Boolean(mic.holder && !mic.locked && !mic.muted);
+                const cardClass = [
+                    'mic-slot-card',
+                    mic.slot === 1 ? 'slot-host' : '',
+                    mic.holder ? 'occupied' : '',
+                    isSpeakingNow ? 'active-speaker' : '',
+                    mic.locked ? 'locked' : ''
+                ].join(' ');
+
+                let icon = '🎙️';
+                if (mic.locked) icon = '🔒';
+                else if (mic.holder && mic.muted) icon = '🔇';
+                else if (mic.holder) icon = '🗣️';
+
+                let controlsHtml = '';
+                if (!mic.locked && !mic.holder) {
+                    controlsHtml += `<button class="mini-btn gold" onclick="meetingAction('take_mic', ${mic.slot})">صعود</button>`;
+                }
+                if (isMine || (isHost && mic.holder)) {
+                    controlsHtml += `<button class="mini-btn" onclick="meetingAction('toggle_mute', ${mic.slot})">${mic.muted ? 'فتح' : 'كتم'}</button>`;
+                    controlsHtml += `<button class="mini-btn danger" onclick="meetingAction('drop_mic', ${mic.slot})">نزول</button>`;
+                }
+                if (isHost && mic.slot !== 1) {
+                    controlsHtml += `<button class="mini-btn ${mic.locked ? 'gold' : 'danger'}" onclick="meetingAction('toggle_lock', ${mic.slot})">${mic.locked ? 'فتح' : 'قفل'}</button>`;
+                }
+
+                const shortHolder = mic.holder ? mic.holder.split(' (')[0] : 'شاغر';
+
+                grid.innerHTML += `
+                    <div class="${cardClass}">
+                        <div class="mic-label">مايك ${mic.slot}${mic.slot === 1 ? ' • مدير الغرفة' : ''}</div>
+                        <div class="mic-circle">${icon}</div>
+                        <div class="mic-holder-name">${mic.locked ? 'مقفل' : shortHolder}</div>
+                        ${isSpeakingNow ? '<div class="speaking-wave-box" title="يتحدث الآن"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></div>' : ''}
+                        <div class="mic-controls">${controlsHtml}</div>
+                    </div>
+                `;
+            });
+
+            const list = document.getElementById('attendeesListContainer');
+            list.innerHTML = '';
+            if (state.attendees.length === 0) {
+                list.innerHTML = '<span style="font-size:0.7em; color:var(--text-dim);">لا يوجد حضور حالياً. اضغط "دخول".</span>';
+            } else {
+                state.attendees.forEach(person => {
+                    const alreadyOnMic = state.mics.some(m => m.holder === person);
+                    let inviteBtn = '';
+                    if (isHost && !alreadyOnMic) {
+                        const freeMic = orderedMics.find(m => !m.locked && !m.holder);
+                        if (freeMic) {
+                            inviteBtn = `<button class="mini-btn gold" onclick="meetingAction('invite_mic', ${freeMic.slot}, '${person.replace(/'/g, "\\'")}')">إتاحة مايك ${freeMic.slot}</button>`;
+                        }
+                    }
+                    list.innerHTML += `
+                        <div class="attendee-badge">
+                            <span>👤 ${person}</span>
+                            ${inviteBtn}
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        updateUIIdentity();
+        refreshMeetingState();
+        setInterval(refreshMeetingState, 4000);
+    </script>
+</body>
+</html>

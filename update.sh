@@ -1,0 +1,1102 @@
+#!/bin/bash
+
+cat << 'INNER_EOF' > server.js
+const express = require('express');
+const bodyParser = require('body-parser');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const app = express();
+const PORT = 3000;
+const ADMIN_PIN = '1234';
+const DATA_FILE = path.join(__dirname, 'data.json');
+
+app.set('view engine', 'ejs');
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(express.static('public'));
+
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, 'public/uploads/');
+    },
+    filename: function (req, file, cb) {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+});
+const upload = multer({ storage: storage });
+
+function loadNews() {
+    try {
+        if (fs.existsSync(DATA_FILE)) {
+            const raw = fs.readFileSync(DATA_FILE, 'utf8');
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+        }
+    } catch (err) {
+        console.error('خطأ في قراءة البيانات:', err);
+    }
+    return [];
+}
+
+function saveNews(items) {
+    try {
+        fs.writeFileSync(DATA_FILE, JSON.stringify(items, null, 2), 'utf8');
+    } catch (err) {
+        console.error('خطأ في حفظ البيانات:', err);
+    }
+}
+
+let news = loadNews();
+
+let meetingState = {
+    topic: 'اجتماع أهالي ومغتربي العزازة النفيعاب',
+    attendees: [],
+    mics: [
+        { slot: 1, holder: null, role: 'مدير الاجتماع', locked: false, muted: false },
+        { slot: 2, holder: null, role: 'متحدث', locked: false, muted: false },
+        { slot: 3, holder: null, role: 'متحدث', locked: false, muted: false },
+        { slot: 4, holder: null, role: 'متحدث', locked: false, muted: false },
+        { slot: 5, holder: null, role: 'متحدث', locked: false, muted: false }
+    ]
+};
+
+app.get('/', (req, res) => {
+    res.redirect('/home');
+});
+
+app.get('/home', (req, res) => {
+    const sortedNews = [...news].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    res.render('index', { news: sortedNews, meeting: meetingState });
+});
+
+app.post('/add-post', upload.single('image'), (req, res) => {
+    const author = (req.body.author || '').trim();
+    const category = (req.body.category || 'جديد القرية').trim();
+    const title = (req.body.title || '').trim();
+    const content = (req.body.content || '').trim();
+    const nafeerNeed = (req.body.nafeerNeed || '').trim();
+    const nafeerStatus = (req.body.nafeerStatus || '').trim();
+
+    if (author && title && content) {
+        news.unshift({
+            id: Date.now(),
+            author,
+            category,
+            title,
+            content,
+            nafeerNeed,
+            nafeerStatus,
+            pinned: false,
+            likes: 0,
+            participants: 0,
+            image: req.file ? '/uploads/' + req.file.filename : '',
+            date: new Date().toISOString().slice(0, 10),
+            comments: []
+        });
+        saveNews(news);
+    }
+    res.redirect('/home');
+});
+
+app.post('/react/:id/:type', (req, res) => {
+    const postId = parseInt(req.params.id);
+    const post = news.find(p => p.id === postId);
+    if (post) {
+        if (req.params.type === 'like') post.likes = (post.likes || 0) + 1;
+        if (req.params.type === 'join') post.participants = (post.participants || 0) + 1;
+        saveNews(news);
+    }
+    res.redirect('/home');
+});
+
+app.post('/add-comment/:id', (req, res) => {
+    const postId = parseInt(req.params.id);
+    const post = news.find(p => p.id === postId);
+    const isOfficial = req.body.isOfficial === 'yes';
+
+    if (post && req.body.author && req.body.text) {
+        post.comments.push({
+            id: Date.now(),
+            author: req.body.author.trim(),
+            text: req.body.text.trim(),
+            isOfficial: isOfficial,
+            time: new Date().toLocaleTimeString('ar-SD', { hour: '2-digit', minute: '2-digit' })
+        });
+        saveNews(news);
+    }
+    res.redirect('/home');
+});
+
+app.post('/admin/post/:id', (req, res) => {
+    const postId = parseInt(req.params.id);
+    const { pin, action } = req.body;
+    if (pin === ADMIN_PIN) {
+        if (action === 'delete') {
+            news = news.filter(p => p.id !== postId);
+        } else if (action === 'pin') {
+            const post = news.find(p => p.id === postId);
+            if (post) post.pinned = !post.pinned;
+        }
+        saveNews(news);
+    }
+    res.redirect('/home');
+});
+
+app.post('/admin/comment/:postId/:commentId', (req, res) => {
+    const postId = parseInt(req.params.postId);
+    const commentId = parseInt(req.params.commentId);
+    if (req.body.pin === ADMIN_PIN) {
+        const post = news.find(p => p.id === postId);
+        if (post) {
+            post.comments = post.comments.filter(c => c.id !== commentId);
+            saveNews(news);
+        }
+    }
+    res.redirect('/home');
+});
+
+app.get('/api/meeting', (req, res) => {
+    res.json(meetingState);
+});
+
+app.post('/api/meeting/action', (req, res) => {
+    const { action, userName, slot, targetUser, topic } = req.body;
+    const cleanUser = (userName || '').trim();
+
+    if (action === 'join' && cleanUser) {
+        if (!meetingState.attendees.includes(cleanUser)) {
+            meetingState.attendees.push(cleanUser);
+        }
+        if (!meetingState.mics[0].holder && !meetingState.mics[0].locked) {
+            meetingState.mics[0].holder = cleanUser;
+            meetingState.mics[0].muted = false;
+        }
+    } else if (action === 'leave' && cleanUser) {
+        meetingState.attendees = meetingState.attendees.filter(u => u !== cleanUser);
+        meetingState.mics.forEach(m => {
+            if (m.holder === cleanUser) {
+                m.holder = null;
+                m.muted = false;
+            }
+        });
+    } else if (action === 'take_mic' && cleanUser) {
+        const mic = meetingState.mics.find(m => m.slot === Number(slot));
+        if (mic && !mic.locked && !mic.holder) {
+            meetingState.mics.forEach(m => { if (m.holder === cleanUser) m.holder = null; });
+            mic.holder = cleanUser;
+            mic.muted = false;
+        }
+    } else if (action === 'drop_mic' && cleanUser) {
+        const mic = meetingState.mics.find(m => m.slot === Number(slot));
+        if (mic && (mic.holder === cleanUser || meetingState.mics[0].holder === cleanUser)) {
+            mic.holder = null;
+            mic.muted = false;
+        }
+    } else if (action === 'toggle_mute') {
+        const mic = meetingState.mics.find(m => m.slot === Number(slot));
+        if (mic && (mic.holder === cleanUser || meetingState.mics[0].holder === cleanUser)) {
+            mic.muted = !mic.muted;
+        }
+    } else if (action === 'toggle_lock') {
+        if (meetingState.mics[0].holder === cleanUser) {
+            const mic = meetingState.mics.find(m => m.slot === Number(slot));
+            if (mic && mic.slot !== 1) {
+                mic.locked = !mic.locked;
+                if (mic.locked) mic.holder = null;
+            }
+        }
+    } else if (action === 'invite_mic') {
+        if (meetingState.mics[0].holder === cleanUser && targetUser) {
+            const mic = meetingState.mics.find(m => m.slot === Number(slot));
+            if (mic && !mic.locked) {
+                meetingState.mics.forEach(m => { if (m.holder === targetUser) m.holder = null; });
+                mic.holder = targetUser;
+                mic.muted = false;
+            }
+        }
+    } else if (action === 'update_topic' && topic) {
+        if (meetingState.mics[0].holder === cleanUser) {
+            meetingState.topic = topic.trim();
+        }
+    }
+
+    res.json(meetingState);
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+    console.log('✅ تطبيق نبض العزازة النفيعاب المطور يعمل على: http://127.0.0.1:3000/home');
+});
+INNER_EOF
+
+cat << 'INNER_EOF' > views/index.ejs
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نبض العزازة النفيعاب</title>
+    <style>
+        :root {
+            --bg-main: #081412;
+            --card-bg: #102420;
+            --card-alt: #16322d;
+            --gold: #e5a922;
+            --emerald: #18a572;
+            --danger: #d63636;
+            --blue-live: #2589bd;
+            --text-light: #f2f7f5;
+            --text-dim: #a8c0ba;
+            --border: #244c44;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 78px;
+        }
+
+        .app-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(90deg, #0b3d34, #13574a);
+            border-bottom: 2px solid var(--gold);
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .app-topbar h1 {
+            margin: 0;
+            font-size: 1.15em;
+            color: #fff;
+        }
+        .live-status-pill {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--emerald);
+            color: #6ef2be;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 0.76em;
+            font-weight: bold;
+        }
+
+        .alert-ticker-wrap {
+            background-color: #3b0d0d;
+            border-bottom: 1px solid var(--danger);
+            color: #ffdede;
+            overflow: hidden;
+            white-space: nowrap;
+            padding: 7px 0;
+            font-size: 0.84em;
+            font-weight: bold;
+        }
+        .alert-ticker-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: tickerMove 18s linear infinite;
+        }
+        @keyframes tickerMove {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .screen-container { padding: 13px; }
+        .app-screen { display: none; }
+        .app-screen.active { display: block; animation: fadeIn 0.2s ease-in; }
+        @keyframes fadeIn { from { opacity: 0.4; } to { opacity: 1; } }
+
+        .search-bar-box {
+            margin-bottom: 12px;
+        }
+        .search-bar-box input {
+            margin-bottom: 0;
+            border-color: var(--gold);
+            background: var(--card-bg);
+        }
+
+        .rect-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-right: 4px solid var(--emerald);
+            border-radius: 4px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .rect-card.nafeer-border { border-right-color: var(--danger); }
+        .rect-card.expat-border { border-right-color: var(--gold); }
+        .rect-card.pinned-post {
+            border: 1px solid var(--gold);
+            border-right: 5px solid var(--gold);
+            background: #152b25;
+        }
+
+        .pin-banner {
+            background: rgba(229, 169, 34, 0.16);
+            color: #ffe69c;
+            font-size: 0.78em;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-bottom: 8px;
+            display: inline-block;
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            font-size: 0.85em;
+        }
+        .author-name { color: #ffe69c; font-weight: bold; }
+        .cat-badge {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: #6ef2be;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+        }
+
+        .nafeer-meta-box {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .nafeer-chip {
+            background: #2c1414;
+            border: 1px solid #692828;
+            color: #ffb8b8;
+            font-size: 0.78em;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .post-title { margin: 0 0 8px; font-size: 1.1em; color: #fff; }
+        .post-text { margin: 0 0 10px; color: var(--text-dim); line-height: 1.6; font-size: 0.92em; }
+        .post-img {
+            width: 100%;
+            max-height: 320px;
+            object-fit: cover;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+        }
+        .post-footer-date { font-size: 0.75em; color: #849e98; margin-bottom: 10px; }
+
+        .reaction-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .react-btn {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 6px 10px;
+            border-radius: 3px;
+            font-size: 0.82em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .react-btn.join-btn {
+            border-color: #703030;
+            color: #ffb8b8;
+        }
+
+        .official-comments-list {
+            margin-top: 10px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+        }
+        .comment-box-item {
+            background: var(--card-alt);
+            border-right: 3px solid var(--emerald);
+            padding: 8px 10px;
+            border-radius: 3px;
+            margin-bottom: 7px;
+        }
+        .comment-box-item.is-official {
+            background: #2b230d;
+            border-right: 4px solid var(--gold);
+            border: 1px solid #6b5317;
+        }
+        .official-tag {
+            background: var(--gold);
+            color: #111;
+            font-size: 0.72em;
+            font-weight: bold;
+            padding: 1px 6px;
+            border-radius: 2px;
+            margin-right: 6px;
+        }
+
+        .action-links-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .toggle-comment-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 6px 10px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .comment-drawer, .admin-drawer {
+            display: none;
+            margin-top: 10px;
+            background: var(--bg-main);
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+        }
+
+        .meeting-header-card {
+            background: linear-gradient(135deg, #102c28, #193b35);
+            border: 1px solid var(--gold);
+            border-radius: 4px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .mics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .mic-slot-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 11px;
+            text-align: center;
+            position: relative;
+        }
+        .mic-slot-card.slot-host {
+            grid-column: span 2;
+            border: 2px solid var(--gold);
+            background: #1c2d26;
+        }
+        .mic-slot-card.occupied {
+            border-color: var(--emerald);
+        }
+        .mic-slot-card.locked {
+            border-color: var(--danger);
+            opacity: 0.8;
+        }
+        .mic-circle {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 8px;
+            border-radius: 50%;
+            background: var(--card-alt);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35em;
+        }
+        .mic-slot-card.occupied .mic-circle {
+            border-color: var(--emerald);
+            box-shadow: 0 0 10px rgba(24, 165, 114, 0.45);
+        }
+        .mic-controls {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .mini-btn {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            color: var(--text-light);
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 0.75em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .mini-btn.gold { background: var(--gold); color: #111; border-color: var(--gold); font-weight: bold; }
+        .mini-btn.danger { background: #4a1515; border-color: var(--danger); color: #ffd4d4; }
+
+        .attendees-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .attendee-badge {
+            background: var(--card-alt);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            border-radius: 3px;
+            font-size: 0.83em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        input[type="text"], input[type="password"], select, textarea, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 9px;
+            background: var(--bg-main);
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 0.9em;
+        }
+        .btn-primary {
+            width: 100%;
+            background: var(--emerald);
+            color: #041711;
+            border: none;
+            padding: 11px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 0.95em;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-gold {
+            width: 100%;
+            background: var(--gold);
+            color: #111;
+            border: none;
+            padding: 10px;
+            border-radius: 3px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            background: var(--card-bg);
+            border: 1px dashed var(--border);
+            border-radius: 4px;
+            color: var(--text-dim);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            left: 0;
+            height: 64px;
+            background: #0d1f1c;
+            border-top: 2px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 200;
+        }
+        .nav-tab {
+            flex: 1;
+            height: 100%;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+            font-size: 0.72em;
+            font-weight: bold;
+            cursor: pointer;
+            gap: 3px;
+            padding: 0 2px;
+        }
+        .nav-tab.active {
+            color: var(--gold);
+            background: rgba(229, 169, 34, 0.08);
+            border-top: 3px solid var(--gold);
+        }
+        .nav-icon { font-size: 1.25em; }
+    </style>
+</head>
+<body>
+
+    <div class="app-topbar">
+        <h1>نبض العزازة النفيعاب</h1>
+        <span class="live-status-pill">● منصة القرية</span>
+    </div>
+
+    <div class="alert-ticker-wrap">
+        <div class="alert-ticker-text">
+            ⚠️ تنبيه هام: هذا التطبيق مخصص حصرياً لأهالي ومغتربي منطقة العزازة النفيعاب فقط — جميع المنشورات تظهر لكافة الأعضاء ⚠️
+        </div>
+    </div>
+
+    <div class="screen-container">
+
+        <div id="screen-home" class="app-screen active">
+            <div class="search-bar-box">
+                <input type="text" id="feedSearchInput" onkeyup="filterFeedPosts()" placeholder="🔍 ابحث في منشورات القرية، النفير، أو المغتربين...">
+            </div>
+
+            <% if (news.length === 0) { %>
+                <div class="empty-state">
+                    <h3>لا توجد منشورات بعد</h3>
+                    <p>أي منشور يضيفه أي عضو من تبويب <strong>"نشر / هويتي"</strong> سيظهر هنا للجميع فوراً.</p>
+                </div>
+            <% } %>
+
+            <div id="allPostsContainer">
+                <% news.forEach(item => { %>
+                    <%
+                        let borderClass = '';
+                        if (item.category === 'النفير') borderClass = 'nafeer-border';
+                        if (item.category === 'أخبار المغتربين') borderClass = 'expat-border';
+                        if (item.pinned) borderClass += ' pinned-post';
+                    %>
+                    <div class="rect-card feed-item <%= borderClass %>" data-search="<%= (item.title + ' ' + item.content + ' ' + item.author + ' ' + item.category).toLowerCase() %>">
+                        <% if (item.pinned) { %>
+                            <div class="pin-banner">📌 منشور مثبت من إدارة القرية</div>
+                        <% } %>
+
+                        <div class="post-header">
+                            <span class="author-name">👤 <%= item.author %></span>
+                            <span class="cat-badge"><%= item.category %></span>
+                        </div>
+
+                        <% if (item.category === 'النفير' && (item.nafeerNeed || item.nafeerStatus)) { %>
+                            <div class="nafeer-meta-box">
+                                <% if (item.nafeerNeed) { %><span class="nafeer-chip">الاحتياج: <%= item.nafeerNeed %></span><% } %>
+                                <% if (item.nafeerStatus) { %><span class="nafeer-chip">الحالة: <%= item.nafeerStatus %></span><% } %>
+                            </div>
+                        <% } %>
+
+                        <h3 class="post-title"><%= item.title %></h3>
+                        <p class="post-text"><%= item.content %></p>
+
+                        <% if (item.image) { %>
+                            <img src="<%= item.image %>" alt="<%= item.title %>" class="post-img">
+                        <% } %>
+
+                        <div class="post-footer-date">تاريخ النشر: <%= item.date %></div>
+
+                        <div class="reaction-row">
+                            <form action="/react/<%= item.id %>/like" method="POST" style="margin:0;">
+                                <button type="submit" class="react-btn">👍 أؤيد / مبارك (<%= item.likes || 0 %>)</button>
+                            </form>
+                            <% if (item.category === 'النفير') { %>
+                                <form action="/react/<%= item.id %>/join" method="POST" style="margin:0;">
+                                    <button type="submit" class="react-btn join-btn">🤝 سأشارك في النفير (<%= item.participants || 0 %>)</button>
+                                </form>
+                            <% } %>
+                        </div>
+
+                        <% if (item.comments && item.comments.length > 0) { %>
+                            <div class="official-comments-list">
+                                <% item.comments.forEach(comment => { %>
+                                    <div class="comment-box-item <%= comment.isOfficial ? 'is-official' : '' %>">
+                                        <div style="display:flex; justify-content:space-between; font-size:0.8em; margin-bottom:4px;">
+                                            <span style="color:#ffe69c; font-weight:bold;">
+                                                <%= comment.author %>
+                                                <% if (comment.isOfficial) { %>
+                                                    <span class="official-tag">تعليق رسمي</span>
+                                                <% } %>
+                                            </span>
+                                            <span style="color:#8da6a0;"><%= comment.time %></span>
+                                        </div>
+                                        <p style="margin:0; font-size:0.88em;"><%= comment.text %></p>
+                                    </div>
+                                <% }); %>
+                            </div>
+                        <% } %>
+
+                        <div class="action-links-row">
+                            <button type="button" class="toggle-comment-btn" onclick="toggleBox('comment-drawer-<%= item.id %>')">
+                                💬 تعليق / رد رسمي
+                            </button>
+                            <button type="button" class="toggle-comment-btn" onclick="toggleBox('admin-drawer-<%= item.id %>')">
+                                ⚙️ إدارة
+                            </button>
+                        </div>
+
+                        <div id="comment-drawer-<%= item.id %>" class="comment-drawer">
+                            <form action="/add-comment/<%= item.id %>" method="POST" onsubmit="return fillCommentAuthor(this)">
+                                <input type="text" name="author" class="auto-author-input" placeholder="الاسم والصفة" required>
+                                <textarea name="text" rows="2" placeholder="اكتب التعليق..." required></textarea>
+                                <label style="display:flex; align-items:center; gap:6px; font-size:0.84em; color:#ffe69c; margin-bottom:8px;">
+                                    <input type="checkbox" name="isOfficial" value="yes" style="width:auto; margin:0;">
+                                    نشر كـ "تعليق رسمي"
+                                </label>
+                                <button type="submit" class="btn-gold">إرسال التعليق</button>
+                            </form>
+                        </div>
+
+                        <div id="admin-drawer-<%= item.id %>" class="admin-drawer">
+                            <form action="/admin/post/<%= item.id %>" method="POST" style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <input type="password" name="pin" placeholder="رمز الإدارة (1234)" required style="flex:1; min-width:120px; margin:0;">
+                                <button type="submit" name="action" value="pin" class="mini-btn gold"><%= item.pinned ? 'إلغاء التثبيت' : 'تثبيت' %></button>
+                                <button type="submit" name="action" value="delete" class="mini-btn danger">حذف المنشور</button>
+                            </form>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <div id="screen-nafeer" class="app-screen">
+            <h2 style="margin-top:0; font-size:1.1em; color:#ff8a8a; border-bottom:1px solid var(--border); padding-bottom:8px;">🤝 نفير ومبادرات العزازة النفيعاب</h2>
+            <% const nafeerList = news.filter(i => i.category === 'النفير'); %>
+            <% if (nafeerList.length === 0) { %>
+                <div class="empty-state">لا توجد نداءات نفير منشورة حالياً.</div>
+            <% } %>
+            <% nafeerList.forEach(item => { %>
+                <div class="rect-card nafeer-border">
+                    <div class="post-header">
+                        <span class="author-name">👤 <%= item.author %></span>
+                        <span class="cat-badge">النفير</span>
+                    </div>
+                    <div class="nafeer-meta-box">
+                        <% if (item.nafeerNeed) { %><span class="nafeer-chip">الاحتياج: <%= item.nafeerNeed %></span><% } %>
+                        <% if (item.nafeerStatus) { %><span class="nafeer-chip">الحالة: <%= item.nafeerStatus %></span><% } %>
+                    </div>
+                    <h3 class="post-title"><%= item.title %></h3>
+                    <p class="post-text"><%= item.content %></p>
+                    <% if (item.image) { %><img src="<%= item.image %>" class="post-img"><% } %>
+                </div>
+            <% }); %>
+        </div>
+
+        <div id="screen-expats" class="app-screen">
+            <h2 style="margin-top:0; font-size:1.1em; color:var(--gold); border-bottom:1px solid var(--border); padding-bottom:8px;">✈️ ركن مغتربي العزازة النفيعاب</h2>
+            <% const expatList = news.filter(i => i.category === 'أخبار المغتربين'); %>
+            <% if (expatList.length === 0) { %>
+                <div class="empty-state">لا توجد منشورات في قسم المغتربين حالياً.</div>
+            <% } %>
+            <% expatList.forEach(item => { %>
+                <div class="rect-card expat-border">
+                    <div class="post-header">
+                        <span class="author-name">👤 <%= item.author %></span>
+                        <span class="cat-badge">أخبار المغتربين</span>
+                    </div>
+                    <h3 class="post-title"><%= item.title %></h3>
+                    <p class="post-text"><%= item.content %></p>
+                    <% if (item.image) { %><img src="<%= item.image %>" class="post-img"><% } %>
+                </div>
+            <% }); %>
+        </div>
+
+        <div id="screen-meeting" class="app-screen">
+            <div class="meeting-header-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="color:var(--gold); font-weight:bold; font-size:1.05em;">🎙️ غرفة اجتماع القرية</span>
+                    <span id="voiceHardwareStatus" style="font-size:0.75em; color:#6ef2be;">الميكروفون: جاهز</span>
+                </div>
+                <p id="meetingTopicText" style="margin:0 0 10px; font-size:0.9em; color:var(--text-dim);"><%= meeting.topic %></p>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="mini-btn gold" onclick="meetingAction('join')">دخول الاجتماع</button>
+                    <button type="button" class="mini-btn danger" onclick="meetingAction('leave')">مغادرة</button>
+                    <button type="button" class="mini-btn" onclick="enableBrowserMic()">🎧 تفعيل صوت الهاتف</button>
+                </div>
+            </div>
+
+            <div class="mics-grid" id="micsGridContainer"></div>
+
+            <div class="rect-card">
+                <h3 style="margin-top:0; font-size:0.95em; color:#ffe69c;">👥 الحضور في الغرفة (<span id="attendeesCount">0</span>)</h3>
+                <p style="font-size:0.78em; color:var(--text-dim); margin-top:0;">
+                    * المتواجد في <strong>مايك 1</strong> يملك صلاحية دعوة أي حاضر للمايك وقفل أو فتح المايكات.
+                </p>
+                <div class="attendees-list" id="attendeesListContainer"></div>
+            </div>
+        </div>
+
+        <div id="screen-publish" class="app-screen">
+            <div class="rect-card expat-border">
+                <h3 style="margin-top:0; color:var(--gold); font-size:1em;">1. توثيق الهوية (إلزامي للنشر والاجتماع)</h3>
+                <input type="text" id="regName" placeholder="اكتب اسمك الكامل (مثال: محمد النفيعابي)">
+                <select id="regRole">
+                    <option value="داخل العزازة النفيعاب">داخل العزازة النفيعاب</option>
+                    <option value="مغترب">مغترب</option>
+                    <option value="إدارة / لجنة القرية">إدارة / لجنة القرية</option>
+                </select>
+                <button type="button" class="btn-gold" onclick="saveIdentity()">حفظ وتوثيق اسمي</button>
+            </div>
+
+            <div class="rect-card">
+                <h3 style="margin-top:0; color:#6ef2be; font-size:1em;">2. إنشاء منشور جديد (يظهر للجميع في الرئيسية)</h3>
+                <form action="/add-post" method="POST" enctype="multipart/form-data" onsubmit="return validateAndAttachAuthor()">
+                    <input type="hidden" name="author" id="hiddenPostAuthor">
+                    <select name="category" id="postCategorySelect" onchange="toggleNafeerFields()">
+                        <option value="جديد القرية">جديد القرية</option>
+                        <option value="النفير">النفير</option>
+                        <option value="أخبار المغتربين">أخبار المغتربين</option>
+                    </select>
+
+                    <div id="nafeerExtraFields" style="display:none;">
+                        <select name="nafeerNeed">
+                            <option value="">-- اختر نوع الاحتياج للنفير --</option>
+                            <option value="جهد ميداني ومشاركة">جهد ميداني ومشاركة</option>
+                            <option value="دعم مادي">دعم مادي</option>
+                            <option value="معدات ومواد">معدات ومواد</option>
+                            <option value="اجتماع تشاوري">اجتماع تشاوري</option>
+                        </select>
+                        <select name="nafeerStatus">
+                            <option value="مفتوح الآن">حالة النفير: مفتوح الآن</option>
+                            <option value="قيد التنفيذ">حالة النفير: قيد التنفيذ</option>
+                            <option value="مكتمل">حالة النفير: مكتمل</option>
+                        </select>
+                    </div>
+
+                    <input type="text" name="title" placeholder="عنوان الخبر أو النفير" required>
+                    <textarea name="content" rows="4" placeholder="اكتب التفاصيل هنا..." required></textarea>
+                    <label style="display:block; font-size:0.85em; color:var(--text-dim); margin-bottom:5px;">إرفاق صورة من الاستوديو (اختياري):</label>
+                    <input type="file" name="image" accept="image/*">
+                    <button type="submit" class="btn-primary">نشر للجميع في الرئيسية</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-tab active" onclick="switchTab('home', this)">
+            <span class="nav-icon">🏠</span>
+            <span>الرئيسية</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('nafeer', this)">
+            <span class="nav-icon">🤝</span>
+            <span>النفير</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('expats', this)">
+            <span class="nav-icon">✈️</span>
+            <span>المغتربين</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('meeting', this)">
+            <span class="nav-icon">🎙️</span>
+            <span>اجتماع</span>
+        </button>
+        <button class="nav-tab" onclick="switchTab('publish', this)">
+            <span class="nav-icon">➕</span>
+            <span>نشر / هويتي</span>
+        </button>
+    </div>
+
+    <script>
+        let localAudioStream = null;
+
+        function switchTab(screenName, btnElement) {
+            document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('screen-' + screenName).classList.add('active');
+            btnElement.classList.add('active');
+            window.scrollTo(0, 0);
+            if (screenName === 'meeting') refreshMeetingState();
+        }
+
+        function toggleBox(id) {
+            const box = document.getElementById(id);
+            box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function toggleNafeerFields() {
+            const cat = document.getElementById('postCategorySelect').value;
+            document.getElementById('nafeerExtraFields').style.display = (cat === 'النفير') ? 'block' : 'none';
+        }
+
+        function filterFeedPosts() {
+            const q = document.getElementById('feedSearchInput').value.trim().toLowerCase();
+            document.querySelectorAll('.feed-item').forEach(card => {
+                const text = card.getAttribute('data-search') || '';
+                card.style.display = text.includes(q) ? 'block' : 'none';
+            });
+        }
+
+        function getCurrentUserLabel() {
+            const name = localStorage.getItem('azaza_user_name') || '';
+            const role = localStorage.getItem('azaza_user_role') || '';
+            return name ? `${name} (${role})` : '';
+        }
+
+        function updateUIIdentity() {
+            const name = localStorage.getItem('azaza_user_name');
+            const role = localStorage.getItem('azaza_user_role');
+            if (name) {
+                document.getElementById('regName').value = name;
+                document.getElementById('regRole').value = role || 'داخل العزازة النفيعاب';
+                document.querySelectorAll('.auto-author-input').forEach(inp => {
+                    inp.value = `${name} (${role})`;
+                });
+            }
+        }
+
+        function saveIdentity() {
+            const name = document.getElementById('regName').value.trim();
+            const role = document.getElementById('regRole').value;
+            if (!name) {
+                alert('يرجى كتابة اسمك الكامل أولاً.');
+                return;
+            }
+            localStorage.setItem('azaza_user_name', name);
+            localStorage.setItem('azaza_user_role', role);
+            updateUIIdentity();
+            alert('تم توثيق اسمك بنجاح: ' + name);
+        }
+
+        function validateAndAttachAuthor() {
+            const name = localStorage.getItem('azaza_user_name');
+            const role = localStorage.getItem('azaza_user_role');
+            if (!name) {
+                alert('تنبيه: يجب تسجيل اسمك في الخانة رقم (1) بالأعلى قبل النشر.');
+                document.getElementById('regName').focus();
+                return false;
+            }
+            document.getElementById('hiddenPostAuthor').value = `${name} - ${role}`;
+            return true;
+        }
+
+        function fillCommentAuthor(form) {
+            const label = getCurrentUserLabel();
+            const input = form.querySelector('.auto-author-input');
+            if (!input.value.trim() && label) {
+                input.value = label;
+            }
+            return true;
+        }
+
+        async function enableBrowserMic() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('المتصفح يتطلب فتح الرابط عبر HTTPS أو localhost لتشغيل الميكروفون الفعلي.');
+                    return;
+                }
+                localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                document.getElementById('voiceHardwareStatus').textContent = 'الميكروفون: مفعل 🔴';
+            } catch (e) {
+                alert('تعذر الوصول إلى ميكروفون الهاتف. تأكد من منح إذن الميكروفون للمتصفح.');
+            }
+        }
+
+        async function meetingAction(action, slot = null, targetUser = null) {
+            const userLabel = getCurrentUserLabel();
+            if (!userLabel) {
+                alert('يرجى تسجيل اسمك أولاً من تبويب "نشر / هويتي" للدخول إلى غرفة الاجتماع.');
+                return;
+            }
+            const res = await fetch('/api/meeting/action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, userName: userLabel, slot, targetUser })
+            });
+            const data = await res.json();
+            renderMeeting(data);
+        }
+
+        async function refreshMeetingState() {
+            try {
+                const res = await fetch('/api/meeting');
+                const data = await res.json();
+                renderMeeting(data);
+            } catch (e) {}
+        }
+
+        function renderMeeting(state) {
+            const currentUser = getCurrentUserLabel();
+            const isHost = state.mics[0] && state.mics[0].holder === currentUser;
+
+            document.getElementById('meetingTopicText').textContent = state.topic;
+            document.getElementById('attendeesCount').textContent = state.attendees.length;
+
+            const grid = document.getElementById('micsGridContainer');
+            grid.innerHTML = '';
+            state.mics.forEach(mic => {
+                const isMine = mic.holder === currentUser;
+                const cardClass = [
+                    'mic-slot-card',
+                    mic.slot === 1 ? 'slot-host' : '',
+                    mic.holder ? 'occupied' : '',
+                    mic.locked ? 'locked' : ''
+                ].join(' ');
+
+                let icon = '🎙️';
+                if (mic.locked) icon = '🔒';
+                else if (mic.holder && mic.muted) icon = '🔇';
+                else if (mic.holder) icon = '🗣️';
+
+                let controlsHtml = '';
+                if (!mic.locked && !mic.holder) {
+                    controlsHtml += `<button class="mini-btn gold" onclick="meetingAction('take_mic', ${mic.slot})">صعود للمايك</button>`;
+                }
+                if (isMine || (isHost && mic.holder)) {
+                    controlsHtml += `<button class="mini-btn" onclick="meetingAction('toggle_mute', ${mic.slot})">${mic.muted ? 'فتح الصوت' : 'كتم'}</button>`;
+                    controlsHtml += `<button class="mini-btn danger" onclick="meetingAction('drop_mic', ${mic.slot})">نزول</button>`;
+                }
+                if (isHost && mic.slot !== 1) {
+                    controlsHtml += `<button class="mini-btn ${mic.locked ? 'gold' : 'danger'}" onclick="meetingAction('toggle_lock', ${mic.slot})">${mic.locked ? 'فتح المايك' : 'قفل المايك'}</button>`;
+                }
+
+                grid.innerHTML += `
+                    <div class="${cardClass}">
+                        <div style="font-size:0.75em; color:var(--gold); font-weight:bold; margin-bottom:5px;">
+                            مايك ${mic.slot} ${mic.slot === 1 ? '(مدير الجلسة)' : ''}
+                        </div>
+                        <div class="mic-circle">${icon}</div>
+                        <div style="font-size:0.85em; font-weight:bold; color:#fff;">
+                            ${mic.locked ? 'مايك مقفل' : (mic.holder || 'شاغر')}
+                        </div>
+                        <div class="mic-controls">${controlsHtml}</div>
+                    </div>
+                `;
+            });
+
+            const list = document.getElementById('attendeesListContainer');
+            list.innerHTML = '';
+            if (state.attendees.length === 0) {
+                list.innerHTML = '<span style="font-size:0.82em; color:var(--text-dim);">لا يوجد حضور في الغرفة حالياً. اضغط "دخول الاجتماع".</span>';
+            } else {
+                state.attendees.forEach(person => {
+                    const alreadyOnMic = state.mics.some(m => m.holder === person);
+                    let inviteBtn = '';
+                    if (isHost && !alreadyOnMic) {
+                        const freeMic = state.mics.find(m => !m.locked && !m.holder);
+                        if (freeMic) {
+                            inviteBtn = `<button class="mini-btn gold" onclick="meetingAction('invite_mic', ${freeMic.slot}, '${person.replace(/'/g, "\\'")}')">دعوة لمايك ${freeMic.slot}</button>`;
+                        }
+                    }
+                    list.innerHTML += `
+                        <div class="attendee-badge">
+                            <span>👤 ${person}</span>
+                            ${inviteBtn}
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        updateUIIdentity();
+        refreshMeetingState();
+        setInterval(refreshMeetingState, 4000);
+    </script>
+</body>
+</html>
+INNER_EOF
+
+echo "✅ تم تحديث الملفات بنجاح! جارٍ تشغيل السيرفر..."
+node server.js
