@@ -1,18 +1,10 @@
 const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
 const bodyParser = require('body-parser');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server, {
-    cors: { origin: '*' }
-});
-
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 const ADMIN_PIN = '1234';
 const DATA_FILE = path.join(__dirname, 'data.json');
 
@@ -58,7 +50,6 @@ let news = loadNews();
 let meetingState = {
     topic: 'اجتماع أهالي ومغتربي العزازة النفيعاب',
     attendees: [],
-    handRequests: [],
     mics: [
         { slot: 1, holder: null, role: 'مدير الاجتماع', locked: false, muted: false },
         { slot: 2, holder: null, role: 'متحدث', locked: false, muted: false },
@@ -163,11 +154,13 @@ app.post('/admin/comment/:postId/:commentId', (req, res) => {
     res.redirect('/home');
 });
 
-function applyMeetingAction({ action, userName, slot, targetUser, topic }) {
+app.get('/api/meeting', (req, res) => {
+    res.json(meetingState);
+});
+
+app.post('/api/meeting/action', (req, res) => {
+    const { action, userName, slot, targetUser, topic } = req.body;
     const cleanUser = (userName || '').trim();
-    if (!Array.isArray(meetingState.handRequests)) {
-        meetingState.handRequests = [];
-    }
 
     if (action === 'join' && cleanUser) {
         if (!meetingState.attendees.includes(cleanUser)) {
@@ -179,29 +172,18 @@ function applyMeetingAction({ action, userName, slot, targetUser, topic }) {
         }
     } else if (action === 'leave' && cleanUser) {
         meetingState.attendees = meetingState.attendees.filter(u => u !== cleanUser);
-        meetingState.handRequests = meetingState.handRequests.filter(u => u !== cleanUser);
         meetingState.mics.forEach(m => {
             if (m.holder === cleanUser) {
                 m.holder = null;
                 m.muted = false;
             }
         });
-    } else if (action === 'request_mic' && cleanUser) {
-        if (!meetingState.attendees.includes(cleanUser)) {
-            meetingState.attendees.push(cleanUser);
-        }
-        if (!meetingState.handRequests.includes(cleanUser)) {
-            meetingState.handRequests.push(cleanUser);
-        }
-    } else if (action === 'cancel_request_mic' && cleanUser) {
-        meetingState.handRequests = meetingState.handRequests.filter(u => u !== cleanUser);
     } else if (action === 'take_mic' && cleanUser) {
         const mic = meetingState.mics.find(m => m.slot === Number(slot));
         if (mic && !mic.locked && !mic.holder) {
             meetingState.mics.forEach(m => { if (m.holder === cleanUser) m.holder = null; });
             mic.holder = cleanUser;
             mic.muted = false;
-            meetingState.handRequests = meetingState.handRequests.filter(u => u !== cleanUser);
         }
     } else if (action === 'drop_mic' && cleanUser) {
         const mic = meetingState.mics.find(m => m.slot === Number(slot));
@@ -229,7 +211,6 @@ function applyMeetingAction({ action, userName, slot, targetUser, topic }) {
                 meetingState.mics.forEach(m => { if (m.holder === targetUser) m.holder = null; });
                 mic.holder = targetUser;
                 mic.muted = false;
-                meetingState.handRequests = meetingState.handRequests.filter(u => u !== targetUser);
             }
         }
     } else if (action === 'update_topic' && topic) {
@@ -237,69 +218,10 @@ function applyMeetingAction({ action, userName, slot, targetUser, topic }) {
             meetingState.topic = topic.trim();
         }
     }
-    return meetingState;
-}
 
-app.get('/api/meeting', (req, res) => {
     res.json(meetingState);
 });
 
-app.post('/api/meeting/action', (req, res) => {
-    const updated = applyMeetingAction(req.body || {});
-    io.emit('meeting_state', updated);
-    res.json(updated);
-});
-
-io.on('connection', (socket) => {
-    socket.emit('meeting_state', meetingState);
-
-    socket.on('meeting_action', (payload) => {
-        const updated = applyMeetingAction(payload || {});
-        io.emit('meeting_state', updated);
-    });
-
-    socket.on('voice_broadcaster_ready', (info) => {
-        socket.broadcast.emit('voice_broadcaster_ready', {
-            broadcasterId: socket.id,
-            userName: info?.userName || '',
-            slot: info?.slot || null
-        });
-    });
-
-    socket.on('voice_offer', ({ to, offer, userName, slot }) => {
-        if (to) {
-            io.to(to).emit('voice_offer', {
-                from: socket.id,
-                offer,
-                userName,
-                slot
-            });
-        }
-    });
-
-    socket.on('voice_answer', ({ to, answer }) => {
-        if (to) {
-            io.to(to).emit('voice_answer', {
-                from: socket.id,
-                answer
-            });
-        }
-    });
-
-    socket.on('voice_ice', ({ to, candidate }) => {
-        if (to) {
-            io.to(to).emit('voice_ice', {
-                from: socket.id,
-                candidate
-            });
-        }
-    });
-
-    socket.on('voice_stop', () => {
-        socket.broadcast.emit('voice_stop', { broadcasterId: socket.id });
-    });
-});
-
-server.listen(PORT, '0.0.0.0', () => {
-    console.log('✅ سيرفر نبض العزازة النفيعاب يعمل الآن على: http://127.0.0.1:3000/home');
+app.listen(PORT, '0.0.0.0', () => {
+    console.log('✅ تطبيق نبض العزازة النفيعاب المطور يعمل على: http://127.0.0.1:3000/home');
 });

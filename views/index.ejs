@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>نبض العزازة — العزازة النفيعاب</title>
+    <title>نبض العزازة النفيعاب</title>
     <style>
         :root {
             --bg-main: #081412;
@@ -12,6 +12,7 @@
             --gold: #e5a922;
             --emerald: #18a572;
             --danger: #d63636;
+            --blue-live: #2589bd;
             --text-light: #f2f7f5;
             --text-dim: #a8c0ba;
             --border: #244c44;
@@ -25,7 +26,7 @@
             color: var(--text-light);
             margin: 0;
             padding: 0;
-            padding-bottom: 66px;
+            padding-bottom: 78px;
         }
 
         .app-topbar {
@@ -34,37 +35,24 @@
             z-index: 100;
             background: linear-gradient(90deg, #0b3d34, #13574a);
             border-bottom: 2px solid var(--gold);
-            padding: 8px 13px;
+            padding: 12px 15px;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        .app-topbar h1 { margin: 0; font-size: 1.06em; color: #fff; }
-        .status-stack {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
+        .app-topbar h1 {
+            margin: 0;
+            font-size: 1.15em;
+            color: #fff;
         }
         .live-status-pill {
             background: rgba(0, 0, 0, 0.35);
             border: 1px solid var(--emerald);
             color: #6ef2be;
-            padding: 2px 8px;
+            padding: 4px 10px;
             border-radius: 3px;
-            font-size: 0.7em;
+            font-size: 0.76em;
             font-weight: bold;
-            line-height: 1.25;
-        }
-        .broadcast-sub-label {
-            background: #521212;
-            border: 1px solid #ff6b6b;
-            color: #ffe2e2;
-            padding: 1px 8px;
-            border-radius: 3px;
-            font-size: 0.67em;
-            font-weight: bold;
-            line-height: 1.25;
         }
 
         .alert-ticker-wrap {
@@ -73,8 +61,8 @@
             color: #ffdede;
             overflow: hidden;
             white-space: nowrap;
-            padding: 5px 0;
-            font-size: 0.76em;
+            padding: 7px 0;
+            font-size: 0.84em;
             font-weight: bold;
         }
         .alert-ticker-text {
@@ -87,21 +75,27 @@
             100% { transform: translateX(100%); }
         }
 
-        .screen-container { padding: 8px 9px; }
+        .screen-container { padding: 13px; }
         .app-screen { display: none; }
         .app-screen.active { display: block; animation: fadeIn 0.2s ease-in; }
         @keyframes fadeIn { from { opacity: 0.4; } to { opacity: 1; } }
 
-        .search-bar-box { margin-bottom: 10px; }
-        .search-bar-box input { margin-bottom: 0; border-color: var(--gold); background: var(--card-bg); }
+        .search-bar-box {
+            margin-bottom: 12px;
+        }
+        .search-bar-box input {
+            margin-bottom: 0;
+            border-color: var(--gold);
+            background: var(--card-bg);
+        }
 
         .rect-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-right: 4px solid var(--emerald);
             border-radius: 4px;
-            padding: 10px;
-            margin-bottom: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
         }
         .rect-card.nafeer-border { border-right-color: var(--danger); }
         .rect-card.expat-border { border-right-color: var(--gold); }
@@ -114,11 +108,11 @@
         .pin-banner {
             background: rgba(229, 169, 34, 0.16);
             color: #ffe69c;
-            font-size: 0.76em;
+            font-size: 0.78em;
             font-weight: bold;
-            padding: 3px 8px;
+            padding: 4px 8px;
             border-radius: 3px;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             display: inline-block;
         }
 
@@ -127,63 +121,80 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid var(--border);
-            padding-bottom: 6px;
-            margin-bottom: 8px;
-            font-size: 0.82em;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            font-size: 0.85em;
         }
         .author-name { color: #ffe69c; font-weight: bold; }
         .cat-badge {
             background: var(--card-alt);
             border: 1px solid var(--border);
             color: #6ef2be;
-            padding: 2px 7px;
+            padding: 2px 8px;
             border-radius: 3px;
-            font-size: 0.78em;
+            font-size: 0.8em;
         }
 
-        .nafeer-meta-box { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .nafeer-meta-box {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
         .nafeer-chip {
             background: #2c1414;
             border: 1px solid #692828;
             color: #ffb8b8;
-            font-size: 0.75em;
-            padding: 2px 7px;
+            font-size: 0.78em;
+            padding: 3px 8px;
             border-radius: 3px;
             font-weight: bold;
         }
 
-        .post-title { margin: 0 0 6px; font-size: 1.05em; color: #fff; }
-        .post-text { margin: 0 0 8px; color: var(--text-dim); line-height: 1.55; font-size: 0.9em; }
+        .post-title { margin: 0 0 8px; font-size: 1.1em; color: #fff; }
+        .post-text { margin: 0 0 10px; color: var(--text-dim); line-height: 1.6; font-size: 0.92em; }
         .post-img {
             width: 100%;
-            max-height: 300px;
+            max-height: 320px;
             object-fit: cover;
             border-radius: 3px;
             border: 1px solid var(--border);
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
-        .post-footer-date { font-size: 0.74em; color: #849e98; margin-bottom: 8px; }
+        .post-footer-date { font-size: 0.75em; color: #849e98; margin-bottom: 10px; }
 
-        .reaction-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        .reaction-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
         .react-btn {
             background: var(--card-alt);
             border: 1px solid var(--border);
             color: var(--text-light);
-            padding: 5px 9px;
+            padding: 6px 10px;
             border-radius: 3px;
-            font-size: 0.8em;
+            font-size: 0.82em;
             cursor: pointer;
             font-family: inherit;
         }
-        .react-btn.join-btn { border-color: #703030; color: #ffb8b8; }
+        .react-btn.join-btn {
+            border-color: #703030;
+            color: #ffb8b8;
+        }
 
-        .official-comments-list { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px; }
+        .official-comments-list {
+            margin-top: 10px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+        }
         .comment-box-item {
             background: var(--card-alt);
             border-right: 3px solid var(--emerald);
-            padding: 7px 9px;
+            padding: 8px 10px;
             border-radius: 3px;
-            margin-bottom: 6px;
+            margin-bottom: 7px;
         }
         .comment-box-item.is-official {
             background: #2b230d;
@@ -193,219 +204,144 @@
         .official-tag {
             background: var(--gold);
             color: #111;
-            font-size: 0.7em;
+            font-size: 0.72em;
             font-weight: bold;
-            padding: 1px 5px;
+            padding: 1px 6px;
             border-radius: 2px;
-            margin-right: 5px;
+            margin-right: 6px;
         }
 
-        .action-links-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; }
+        .action-links-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
         .toggle-comment-btn {
             background: transparent;
             border: 1px solid var(--border);
             color: var(--text-dim);
-            padding: 5px 9px;
+            padding: 6px 10px;
             border-radius: 3px;
-            font-size: 0.78em;
+            font-size: 0.8em;
             cursor: pointer;
             font-family: inherit;
         }
         .comment-drawer, .admin-drawer {
             display: none;
-            margin-top: 8px;
+            margin-top: 10px;
             background: var(--bg-main);
-            padding: 8px;
+            padding: 10px;
             border: 1px solid var(--border);
             border-radius: 3px;
         }
 
-        /* تنبيه إدارة غرفة الاجتماع (مايك 1) */
-        .host-notice-banner {
-            background: linear-gradient(90deg, rgba(229, 169, 34, 0.18), rgba(24, 165, 114, 0.14));
+        .meeting-header-card {
+            background: linear-gradient(135deg, #102c28, #193b35);
             border: 1px solid var(--gold);
-            border-right: 4px solid var(--gold);
             border-radius: 4px;
-            padding: 6px 9px;
-            margin-bottom: 7px;
-            font-size: 0.72em;
-            color: #ffe9a8;
-            font-weight: bold;
-            line-height: 1.4;
+            padding: 14px;
+            margin-bottom: 14px;
         }
-
-        /* الصفحة المتوسطة المنظمة للبث الصوتي المباشر */
-        .live-voice-stage {
-            background: linear-gradient(180deg, #132e29 0%, #0d1e1b 100%);
-            border: 1.5px solid var(--emerald);
-            border-radius: 5px;
-            padding: 7px 9px;
-            margin-bottom: 7px;
-            text-align: center;
-        }
-        .live-stage-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 4px;
-            margin-bottom: 3px;
-        }
-        .live-stage-badge {
-            display: inline-block;
-            background: #3b0d0d;
-            border: 1px solid var(--danger);
-            color: #ffb8b8;
-            font-size: 0.68em;
-            font-weight: bold;
-            padding: 1px 7px;
-            border-radius: 3px;
-        }
-        .live-stage-badge.speaking {
-            background: #0d3b26;
-            border-color: var(--emerald);
-            color: #72ffca;
-        }
-        .stage-speaker-name {
-            font-size: 0.83em;
-            font-weight: bold;
-            color: #ffe69c;
-            margin-bottom: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .stage-listeners-info {
-            font-size: 0.69em;
-            color: var(--text-dim);
-            margin-bottom: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .voice-meter-bar {
-            width: 100%;
-            height: 4px;
-            background: var(--bg-main);
-            border: 1px solid var(--border);
-            border-radius: 3px;
-            overflow: hidden;
-            margin-bottom: 5px;
-        }
-        .voice-meter-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, var(--emerald), var(--gold));
-            transition: width 0.1s ease;
-        }
-        .stage-actions {
-            display: flex;
-            gap: 5px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        /* شبكة 3 أعمدة لتظهر المايكات الخمسة كلها بوضوح في شاشة واحدة */
         .mics-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            margin-bottom: 7px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
         }
         .mic-slot-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 4px;
-            padding: 6px 4px;
+            padding: 11px;
             text-align: center;
+            position: relative;
         }
         .mic-slot-card.slot-host {
-            border: 1.5px solid var(--gold);
-            background: #1d3028;
+            grid-column: span 2;
+            border: 2px solid var(--gold);
+            background: #1c2d26;
         }
-        .mic-slot-card.occupied { border-color: var(--emerald); }
-        .mic-slot-card.locked { border-color: var(--danger); opacity: 0.8; }
+        .mic-slot-card.occupied {
+            border-color: var(--emerald);
+        }
+        .mic-slot-card.locked {
+            border-color: var(--danger);
+            opacity: 0.8;
+        }
         .mic-circle {
-            width: 24px;
-            height: 24px;
-            margin: 0 auto 3px;
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 8px;
             border-radius: 50%;
             background: var(--card-alt);
-            border: 1.5px solid var(--border);
+            border: 2px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.78em;
+            font-size: 1.35em;
         }
         .mic-slot-card.occupied .mic-circle {
             border-color: var(--emerald);
-            box-shadow: 0 0 6px rgba(24, 165, 114, 0.45);
+            box-shadow: 0 0 10px rgba(24, 165, 114, 0.45);
         }
-        .mic-label { font-size: 0.65em; color: var(--gold); font-weight: bold; margin-bottom: 2px; }
-        .mic-holder-name {
-            font-size: 0.67em;
-            font-weight: bold;
-            color: #fff;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            margin-bottom: 3px;
+        .mic-controls {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
         }
-        .mic-controls { display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
         .mini-btn {
             background: var(--card-alt);
             border: 1px solid var(--border);
             color: var(--text-light);
-            padding: 2px 6px;
+            padding: 4px 8px;
             border-radius: 3px;
-            font-size: 0.65em;
+            font-size: 0.75em;
             cursor: pointer;
             font-family: inherit;
-            line-height: 1.3;
         }
         .mini-btn.gold { background: var(--gold); color: #111; border-color: var(--gold); font-weight: bold; }
-        .mini-btn.green { background: var(--emerald); color: #041711; border-color: var(--emerald); font-weight: bold; }
         .mini-btn.danger { background: #4a1515; border-color: var(--danger); color: #ffd4d4; }
 
-        .attendees-box {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-right: 3px solid var(--gold);
-            border-radius: 4px;
-            padding: 7px 9px;
-            margin-bottom: 0;
+        .attendees-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .attendees-list { display: flex; flex-wrap: wrap; gap: 4px; }
         .attendee-badge {
             background: var(--card-alt);
             border: 1px solid var(--border);
-            padding: 3px 6px;
+            padding: 6px 10px;
             border-radius: 3px;
-            font-size: 0.69em;
+            font-size: 0.83em;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
         }
 
         input[type="text"], input[type="password"], select, textarea, input[type="file"] {
             width: 100%;
-            padding: 9px;
-            margin-bottom: 8px;
+            padding: 10px;
+            margin-bottom: 9px;
             background: var(--bg-main);
             color: var(--text-light);
             border: 1px solid var(--border);
             border-radius: 3px;
             font-family: inherit;
-            font-size: 0.88em;
+            font-size: 0.9em;
         }
         .btn-primary {
             width: 100%;
             background: var(--emerald);
             color: #041711;
             border: none;
-            padding: 10px;
+            padding: 11px;
             border-radius: 3px;
             font-weight: bold;
-            font-size: 0.92em;
+            font-size: 0.95em;
             cursor: pointer;
             font-family: inherit;
         }
@@ -414,7 +350,7 @@
             background: var(--gold);
             color: #111;
             border: none;
-            padding: 9px;
+            padding: 10px;
             border-radius: 3px;
             font-weight: bold;
             cursor: pointer;
@@ -423,7 +359,7 @@
 
         .empty-state {
             text-align: center;
-            padding: 30px 12px;
+            padding: 35px 15px;
             background: var(--card-bg);
             border: 1px dashed var(--border);
             border-radius: 4px;
@@ -435,7 +371,7 @@
             bottom: 0;
             right: 0;
             left: 0;
-            height: 58px;
+            height: 64px;
             background: #0d1f1c;
             border-top: 2px solid var(--border);
             display: flex;
@@ -454,10 +390,10 @@
             align-items: center;
             justify-content: center;
             font-family: inherit;
-            font-size: 0.68em;
+            font-size: 0.72em;
             font-weight: bold;
             cursor: pointer;
-            gap: 2px;
+            gap: 3px;
             padding: 0 2px;
         }
         .nav-tab.active {
@@ -465,116 +401,14 @@
             background: rgba(229, 169, 34, 0.08);
             border-top: 3px solid var(--gold);
         }
-        .nav-icon { font-size: 1.15em; }
-    
-        .designer-contact-actions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            margin-top: 7px;
-        }
-        .contact-pill-link {
-            display: inline-block;
-            background: var(--card-alt);
-            border: 1px solid var(--gold);
-            color: #ffe69c;
-            text-decoration: none;
-            padding: 4px 9px;
-            border-radius: 3px;
-            font-size: 0.74em;
-            font-weight: bold;
-        }
-        .contact-pill-link.wa {
-            border-color: var(--emerald);
-            color: #72ffca;
-        }
-
-    
-        .speaking-wave-box {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            height: 14px;
-            margin: 2px auto 3px;
-        }
-        .wave-bar {
-            width: 3px;
-            height: 5px;
-            background: #6ef2be;
-            border-radius: 2px;
-            animation: wavePulse 0.75s ease-in-out infinite;
-        }
-        .wave-bar:nth-child(2) { animation-delay: 0.15s; background: var(--gold); }
-        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
-        .wave-bar:nth-child(4) { animation-delay: 0.45s; background: var(--gold); }
-        @keyframes wavePulse {
-            0%, 100% { height: 4px; opacity: 0.55; }
-            50% { height: 14px; opacity: 1; }
-        }
-        .mic-slot-card.active-speaker {
-            border-color: #6ef2be;
-            box-shadow: 0 0 10px rgba(24, 165, 114, 0.55);
-        }
-
-    
-        .pinned-highlight-box {
-            background: linear-gradient(90deg, rgba(229, 169, 34, 0.2), rgba(24, 165, 114, 0.16));
-            border: 1px solid var(--gold);
-            border-right: 4px solid var(--gold);
-            border-radius: 4px;
-            padding: 8px 10px;
-            margin-bottom: 10px;
-            font-size: 0.78em;
-            color: #fff3c4;
-        }
-        .wa-share-btn {
-            background: #123c2d;
-            border: 1px solid var(--emerald);
-            color: #72ffca;
-            padding: 5px 9px;
-            border-radius: 3px;
-            font-size: 0.78em;
-            cursor: pointer;
-            font-family: inherit;
-        }
-        .hand-requests-strip {
-            background: #271f0b;
-            border: 1px solid var(--gold);
-            border-radius: 4px;
-            padding: 6px 8px;
-            margin-bottom: 7px;
-            font-size: 0.72em;
-            color: #ffe89e;
-        }
-        .apk-guide-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-right: 4px solid var(--emerald);
-            border-radius: 4px;
-            padding: 10px 12px;
-            margin-top: 10px;
-        }
-        .apk-guide-list {
-            margin: 6px 0 0;
-            padding-right: 18px;
-            color: var(--text-dim);
-            font-size: 0.78em;
-            line-height: 1.6;
-        }
-
+        .nav-icon { font-size: 1.25em; }
     </style>
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#0f766e">
 </head>
 <body>
 
     <div class="app-topbar">
         <h1>نبض العزازة النفيعاب</h1>
-        <div class="status-stack">
-            <span class="live-status-pill">● منصة القرية</span>
-            <span class="broadcast-sub-label">بث مباشر</span>
-        </div>
+        <span class="live-status-pill">● منصة القرية</span>
     </div>
 
     <div class="alert-ticker-wrap">
@@ -597,22 +431,6 @@
                 </div>
             <% } %>
 
-            <div class="designer-goal-card" id="appVisionCard">
-                <div class="designer-goal-header">
-                    <span>🎯 نظرة عن هدف التطبيق</span>
-                    <button type="button" class="mini-btn" onclick="document.getElementById('appVisionCard').style.display='none'">إخفاء</button>
-                </div>
-                <p class="designer-goal-text">
-                    منصة تجمع أهالي <strong>العزازة النفيعاب</strong> في الداخل والمغتربين في مكان واحد؛ لنقل الأخبار الموثقة، وتنظيم مبادرات النفير، وعقد الاجتماعات الصوتية المباشرة بروح التعاون والتكاتف.
-                </p>
-                <div class="designer-badge-line">
-                    🛠️ مصمم عمار العزازه — تواصل معه لإضافة اقتراح: <span dir="ltr">0118988863</span>
-                </div>
-                <div class="designer-contact-actions">
-                    <a href="tel:0118988863" class="contact-pill-link">📞 اتصال: <span dir="ltr">0118988863</span></a>
-                    <a href="https://wa.me/249118988863" target="_blank" rel="noopener" class="contact-pill-link wa">💬 واتساب الاقتراحات</a>
-                </div>
-            </div>
             <div id="allPostsContainer">
                 <% news.forEach(item => { %>
                     <%
@@ -651,7 +469,6 @@
                             <form action="/react/<%= item.id %>/like" method="POST" style="margin:0;">
                                 <button type="submit" class="react-btn">👍 أؤيد / مبارك (<%= item.likes || 0 %>)</button>
                             </form>
-                            <button type="button" class="wa-share-btn" onclick="sharePostWhatsApp(<%- JSON.stringify(item.title) %>, <%- JSON.stringify(item.category) %>)">📤 مشاركة واتساب</button>
                             <% if (item.category === 'النفير') { %>
                                 <form action="/react/<%= item.id %>/join" method="POST" style="margin:0;">
                                     <button type="submit" class="react-btn join-btn">🤝 سأشارك في النفير (<%= item.participants || 0 %>)</button>
@@ -712,7 +529,7 @@
         </div>
 
         <div id="screen-nafeer" class="app-screen">
-            <h2 style="margin-top:0; font-size:1.05em; color:#ff8a8a; border-bottom:1px solid var(--border); padding-bottom:6px;">🤝 نفير ومبادرات العزازة النفيعاب</h2>
+            <h2 style="margin-top:0; font-size:1.1em; color:#ff8a8a; border-bottom:1px solid var(--border); padding-bottom:8px;">🤝 نفير ومبادرات العزازة النفيعاب</h2>
             <% const nafeerList = news.filter(i => i.category === 'النفير'); %>
             <% if (nafeerList.length === 0) { %>
                 <div class="empty-state">لا توجد نداءات نفير منشورة حالياً.</div>
@@ -735,7 +552,7 @@
         </div>
 
         <div id="screen-expats" class="app-screen">
-            <h2 style="margin-top:0; font-size:1.05em; color:var(--gold); border-bottom:1px solid var(--border); padding-bottom:6px;">✈️ ركن مغتربي العزازة النفيعاب</h2>
+            <h2 style="margin-top:0; font-size:1.1em; color:var(--gold); border-bottom:1px solid var(--border); padding-bottom:8px;">✈️ ركن مغتربي العزازة النفيعاب</h2>
             <% const expatList = news.filter(i => i.category === 'أخبار المغتربين'); %>
             <% if (expatList.length === 0) { %>
                 <div class="empty-state">لا توجد منشورات في قسم المغتربين حالياً.</div>
@@ -754,49 +571,33 @@
         </div>
 
         <div id="screen-meeting" class="app-screen">
-            <!-- تنبيه واضح بأن مايك 1 هو مدير غرفة الاجتماع والمسؤول عن إتاحة فرصة التكلم -->
-            <div class="host-notice-banner">
-                👑 تنبيه الغرفة: <strong>مايك 1 هو مدير غرفة الاجتماع</strong> والمسؤول عن إتاحة فرصة التكلم ودعوة الحضور وقفل أو فتح المايكات.
-            </div>
-
-            <!-- المنصة المتوسطة للصوت والحضور -->
-            <div class="live-voice-stage">
-                <div class="live-stage-top">
-                    <span id="liveStageBadge" class="live-stage-badge">● وضع الاستماع</span>
-                    <span id="voiceHardwareStatus" style="font-size:0.68em; color:#6ef2be;">المايك: جاهز</span>
+            <div class="meeting-header-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="color:var(--gold); font-weight:bold; font-size:1.05em;">🎙️ غرفة اجتماع القرية</span>
+                    <span id="voiceHardwareStatus" style="font-size:0.75em; color:#6ef2be;">الميكروفون: جاهز</span>
                 </div>
-                <div id="stageSpeakerName" class="stage-speaker-name">لا يوجد متحدث نشط الآن</div>
-                <div id="stageListenersInfo" class="stage-listeners-info">
-                    <span id="meetingTopicText"><%= meeting.topic %></span> • الحضور: <strong id="stageListenersCount">0</strong>
-                </div>
-                <div class="voice-meter-bar">
-                    <div id="voiceMeterFill" class="voice-meter-fill"></div>
-                </div>
-                <div class="stage-actions">
-                    <button type="button" class="mini-btn gold" onclick="meetingAction('join')">دخول</button>
-                    <button type="button" class="mini-btn danger" onclick="meetingAction('leave')">خروج</button>
-                    <button type="button" id="toggleSpeakBtn" class="mini-btn green" onclick="toggleLiveSpeaking()">🎤 تكلم</button>
-                    <button type="button" id="toggleListenBtn" class="mini-btn gold" onclick="toggleRoomListening()">🔊 سماع</button>
-                    <button type="button" id="requestMicBtn" class="mini-btn gold" onclick="toggleMicRequest()">✋ طلب مايك</button>
+                <p id="meetingTopicText" style="margin:0 0 10px; font-size:0.9em; color:var(--text-dim);"><%= meeting.topic %></p>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="mini-btn gold" onclick="meetingAction('join')">دخول الاجتماع</button>
+                    <button type="button" class="mini-btn danger" onclick="meetingAction('leave')">مغادرة</button>
+                    <button type="button" class="mini-btn" onclick="enableBrowserMic()">🎧 تفعيل صوت الهاتف</button>
                 </div>
             </div>
 
-            <!-- المايكات الخمسة في شاشة واحدة -->
-            <div class="hand-requests-strip" id="handRequestsBox" style="display:none;"><div style="font-weight:bold; margin-bottom:4px;">✋ طلبات التكلم المرفوعة لمدير مايك 1:</div><div id="handRequestsList" style="display:flex; flex-wrap:wrap; gap:4px;"></div></div>
             <div class="mics-grid" id="micsGridContainer"></div>
 
-            <!-- قائمة الحضور ودعوة المتحدثين -->
-            <div class="attendees-box">
-                <div style="font-size:0.74em; color:#ffe69c; font-weight:bold; margin-bottom:4px;">
-                    👥 الحضور في الغرفة (<span id="attendeesCount">0</span>)
-                </div>
+            <div class="rect-card">
+                <h3 style="margin-top:0; font-size:0.95em; color:#ffe69c;">👥 الحضور في الغرفة (<span id="attendeesCount">0</span>)</h3>
+                <p style="font-size:0.78em; color:var(--text-dim); margin-top:0;">
+                    * المتواجد في <strong>مايك 1</strong> يملك صلاحية دعوة أي حاضر للمايك وقفل أو فتح المايكات.
+                </p>
                 <div class="attendees-list" id="attendeesListContainer"></div>
             </div>
         </div>
 
         <div id="screen-publish" class="app-screen">
             <div class="rect-card expat-border">
-                <h3 style="margin-top:0; color:var(--gold); font-size:0.98em;">1. توثيق الهوية (إلزامي للنشر والاجتماع)</h3>
+                <h3 style="margin-top:0; color:var(--gold); font-size:1em;">1. توثيق الهوية (إلزامي للنشر والاجتماع)</h3>
                 <input type="text" id="regName" placeholder="اكتب اسمك الكامل (مثال: محمد النفيعابي)">
                 <select id="regRole">
                     <option value="داخل العزازة النفيعاب">داخل العزازة النفيعاب</option>
@@ -807,7 +608,7 @@
             </div>
 
             <div class="rect-card">
-                <h3 style="margin-top:0; color:#6ef2be; font-size:0.98em;">2. إنشاء منشور جديد (يظهر للجميع في الرئيسية)</h3>
+                <h3 style="margin-top:0; color:#6ef2be; font-size:1em;">2. إنشاء منشور جديد (يظهر للجميع في الرئيسية)</h3>
                 <form action="/add-post" method="POST" enctype="multipart/form-data" onsubmit="return validateAndAttachAuthor()">
                     <input type="hidden" name="author" id="hiddenPostAuthor">
                     <select name="category" id="postCategorySelect" onchange="toggleNafeerFields()">
@@ -833,7 +634,7 @@
 
                     <input type="text" name="title" placeholder="عنوان الخبر أو النفير" required>
                     <textarea name="content" rows="4" placeholder="اكتب التفاصيل هنا..." required></textarea>
-                    <label style="display:block; font-size:0.82em; color:var(--text-dim); margin-bottom:4px;">إرفاق صورة من الاستوديو (اختياري):</label>
+                    <label style="display:block; font-size:0.85em; color:var(--text-dim); margin-bottom:5px;">إرفاق صورة من الاستوديو (اختياري):</label>
                     <input type="file" name="image" accept="image/*">
                     <button type="submit" class="btn-primary">نشر للجميع في الرئيسية</button>
                 </form>
@@ -867,11 +668,6 @@
 
     <script>
         let localAudioStream = null;
-        let audioCtx = null;
-        let analyser = null;
-        let meterInterval = null;
-        let isSpeakingLive = false;
-        let isListeningRoom = false;
 
         function switchTab(screenName, btnElement) {
             document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
@@ -887,19 +683,6 @@
             box.style.display = (box.style.display === 'block') ? 'none' : 'block';
         }
 
-        function sharePostWhatsApp(title, category) {
-            const msg = encodeURIComponent('📌 [' + category + '] — ' + title + '\nمنصة نبض العزازة النفيعاب');
-            window.open('https://wa.me/?text=' + msg, '_blank', 'noopener');
-        }
-        function toggleMicRequest() {
-            const userLabel = getCurrentUserLabel();
-            if (!userLabel) {
-                alert('يرجى تسجيل اسمك أولاً من تبويب "نشر / هويتي" لرفع طلب المايك.');
-                return;
-            }
-            const alreadyRequested = Array.isArray(lastMeetingState.handRequests) && lastMeetingState.handRequests.includes(userLabel);
-            meetingAction(alreadyRequested ? 'cancel_request_mic' : 'request_mic');
-        }
         function toggleNafeerFields() {
             const cat = document.getElementById('postCategorySelect').value;
             document.getElementById('nafeerExtraFields').style.display = (cat === 'النفير') ? 'block' : 'none';
@@ -965,66 +748,16 @@
             return true;
         }
 
-        async function toggleLiveSpeaking() {
-            const speakBtn = document.getElementById('toggleSpeakBtn');
-            const statusLabel = document.getElementById('voiceHardwareStatus');
-            const meterFill = document.getElementById('voiceMeterFill');
-
-            if (!isSpeakingLive) {
-                try {
-                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                        alert('المتصفح يتطلب اتصالاً آمناً (HTTPS أو localhost) لتشغيل الميكروفون.');
-                        return;
-                    }
-                    localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    const source = audioCtx.createMediaStreamSource(localAudioStream);
-                    analyser = audioCtx.createAnalyser();
-                    analyser.fftSize = 256;
-                    source.connect(analyser);
-
-                    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-                    meterInterval = setInterval(() => {
-                        analyser.getByteFrequencyData(dataArray);
-                        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-                        const pct = Math.min(100, Math.round((avg / 128) * 100));
-                        meterFill.style.width = pct + '%';
-                    }, 100);
-
-                    isSpeakingLive = true;
-                    speakBtn.textContent = '⏹️ إيقاف';
-                    speakBtn.className = 'mini-btn danger';
-                    statusLabel.textContent = 'يبث 🔴';
-                } catch (e) {
-                    alert('تعذر تشغيل الميكروفون. تأكد من منح الإذن للمتصفح.');
+        async function enableBrowserMic() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('المتصفح يتطلب فتح الرابط عبر HTTPS أو localhost لتشغيل الميكروفون الفعلي.');
+                    return;
                 }
-            } else {
-                if (meterInterval) clearInterval(meterInterval);
-                if (localAudioStream) {
-                    localAudioStream.getTracks().forEach(t => t.stop());
-                    localAudioStream = null;
-                }
-                if (audioCtx) {
-                    audioCtx.close();
-                    audioCtx = null;
-                }
-                meterFill.style.width = '0%';
-                isSpeakingLive = false;
-                speakBtn.textContent = '🎤 تكلم';
-                speakBtn.className = 'mini-btn green';
-                statusLabel.textContent = 'المايك: جاهز';
-            }
-        }
-
-        function toggleRoomListening() {
-            const listenBtn = document.getElementById('toggleListenBtn');
-            isListeningRoom = !isListeningRoom;
-            if (isListeningRoom) {
-                listenBtn.textContent = '🔊 مستمع';
-                listenBtn.className = 'mini-btn green';
-            } else {
-                listenBtn.textContent = '🔊 سماع';
-                listenBtn.className = 'mini-btn gold';
+                localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                document.getElementById('voiceHardwareStatus').textContent = 'الميكروفون: مفعل 🔴';
+            } catch (e) {
+                alert('تعذر الوصول إلى ميكروفون الهاتف. تأكد من منح إذن الميكروفون للمتصفح.');
             }
         }
 
@@ -1057,35 +790,15 @@
 
             document.getElementById('meetingTopicText').textContent = state.topic;
             document.getElementById('attendeesCount').textContent = state.attendees.length;
-            document.getElementById('stageListenersCount').textContent = state.attendees.length;
 
-            const activeMic = state.mics.find(m => m.holder && !m.muted);
-            const stageBadge = document.getElementById('liveStageBadge');
-            const stageSpeaker = document.getElementById('stageSpeakerName');
-
-            if (activeMic) {
-                stageBadge.textContent = `● بث — مايك ${activeMic.slot}`;
-                stageBadge.className = 'live-stage-badge speaking';
-                stageSpeaker.innerHTML = `المتحدث: ${activeMic.holder} <span class="speaking-wave-box" style="vertical-align:middle;"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></span>`;
-            } else {
-                stageBadge.textContent = '● وضع الاستماع';
-                stageBadge.className = 'live-stage-badge';
-                stageSpeaker.textContent = 'لا يوجد متحدث نشط الآن';
-            }
-
-            // ترتيب العرض: مايك 1 ثم مايك 2 ثم مايك 3 ثم مايك 4 ثم مايك 5
-            const orderedMics = [...state.mics].sort((a, b) => a.slot - b.slot);
             const grid = document.getElementById('micsGridContainer');
             grid.innerHTML = '';
-
-            orderedMics.forEach(mic => {
+            state.mics.forEach(mic => {
                 const isMine = mic.holder === currentUser;
-                const isSpeakingNow = Boolean(mic.holder && !mic.locked && !mic.muted);
                 const cardClass = [
                     'mic-slot-card',
                     mic.slot === 1 ? 'slot-host' : '',
                     mic.holder ? 'occupied' : '',
-                    isSpeakingNow ? 'active-speaker' : '',
                     mic.locked ? 'locked' : ''
                 ].join(' ');
 
@@ -1096,24 +809,25 @@
 
                 let controlsHtml = '';
                 if (!mic.locked && !mic.holder) {
-                    controlsHtml += `<button class="mini-btn gold" onclick="meetingAction('take_mic', ${mic.slot})">صعود</button>`;
+                    controlsHtml += `<button class="mini-btn gold" onclick="meetingAction('take_mic', ${mic.slot})">صعود للمايك</button>`;
                 }
                 if (isMine || (isHost && mic.holder)) {
-                    controlsHtml += `<button class="mini-btn" onclick="meetingAction('toggle_mute', ${mic.slot})">${mic.muted ? 'فتح' : 'كتم'}</button>`;
+                    controlsHtml += `<button class="mini-btn" onclick="meetingAction('toggle_mute', ${mic.slot})">${mic.muted ? 'فتح الصوت' : 'كتم'}</button>`;
                     controlsHtml += `<button class="mini-btn danger" onclick="meetingAction('drop_mic', ${mic.slot})">نزول</button>`;
                 }
                 if (isHost && mic.slot !== 1) {
-                    controlsHtml += `<button class="mini-btn ${mic.locked ? 'gold' : 'danger'}" onclick="meetingAction('toggle_lock', ${mic.slot})">${mic.locked ? 'فتح' : 'قفل'}</button>`;
+                    controlsHtml += `<button class="mini-btn ${mic.locked ? 'gold' : 'danger'}" onclick="meetingAction('toggle_lock', ${mic.slot})">${mic.locked ? 'فتح المايك' : 'قفل المايك'}</button>`;
                 }
-
-                const shortHolder = mic.holder ? mic.holder.split(' (')[0] : 'شاغر';
 
                 grid.innerHTML += `
                     <div class="${cardClass}">
-                        <div class="mic-label">مايك ${mic.slot}${mic.slot === 1 ? ' • مدير الغرفة' : ''}</div>
+                        <div style="font-size:0.75em; color:var(--gold); font-weight:bold; margin-bottom:5px;">
+                            مايك ${mic.slot} ${mic.slot === 1 ? '(مدير الجلسة)' : ''}
+                        </div>
                         <div class="mic-circle">${icon}</div>
-                        <div class="mic-holder-name">${mic.locked ? 'مقفل' : shortHolder}</div>
-                        ${isSpeakingNow ? '<div class="speaking-wave-box" title="يتحدث الآن"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></div>' : ''}
+                        <div style="font-size:0.85em; font-weight:bold; color:#fff;">
+                            ${mic.locked ? 'مايك مقفل' : (mic.holder || 'شاغر')}
+                        </div>
                         <div class="mic-controls">${controlsHtml}</div>
                     </div>
                 `;
@@ -1122,15 +836,15 @@
             const list = document.getElementById('attendeesListContainer');
             list.innerHTML = '';
             if (state.attendees.length === 0) {
-                list.innerHTML = '<span style="font-size:0.7em; color:var(--text-dim);">لا يوجد حضور حالياً. اضغط "دخول".</span>';
+                list.innerHTML = '<span style="font-size:0.82em; color:var(--text-dim);">لا يوجد حضور في الغرفة حالياً. اضغط "دخول الاجتماع".</span>';
             } else {
                 state.attendees.forEach(person => {
                     const alreadyOnMic = state.mics.some(m => m.holder === person);
                     let inviteBtn = '';
                     if (isHost && !alreadyOnMic) {
-                        const freeMic = orderedMics.find(m => !m.locked && !m.holder);
+                        const freeMic = state.mics.find(m => !m.locked && !m.holder);
                         if (freeMic) {
-                            inviteBtn = `<button class="mini-btn gold" onclick="meetingAction('invite_mic', ${freeMic.slot}, '${person.replace(/'/g, "\\'")}')">إتاحة مايك ${freeMic.slot}</button>`;
+                            inviteBtn = `<button class="mini-btn gold" onclick="meetingAction('invite_mic', ${freeMic.slot}, '${person.replace(/'/g, "\\'")}')">دعوة لمايك ${freeMic.slot}</button>`;
                         }
                     }
                     list.innerHTML += `
@@ -1146,6 +860,198 @@
         updateUIIdentity();
         refreshMeetingState();
         setInterval(refreshMeetingState, 4000);
-    </script>
+    
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function() {
+  if (window.__azazaVoiceInit) return;
+  window.__azazaVoiceInit = true;
+
+  const voiceSocket = typeof io === "function" ? io() : null;
+  const rtcConfig = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ]
+  };
+
+  let peerConnections = {};
+  let remoteAudios = {};
+  let isBroadcasting = false;
+
+  function ensureRemoteAudio(peerId) {
+    if (!remoteAudios[peerId]) {
+      const audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.id = "remote-audio-" + peerId;
+      document.body.appendChild(audio);
+      remoteAudios[peerId] = audio;
+    }
+    return remoteAudios[peerId];
+  }
+
+  function createPeer(peerId, initiator) {
+    if (peerConnections[peerId]) return peerConnections[peerId];
+    const pc = new RTCPeerConnection(rtcConfig);
+    peerConnections[peerId] = pc;
+
+    if (window.localAudioStream) {
+      window.localAudioStream.getTracks().forEach(track => {
+        pc.addTrack(track, window.localAudioStream);
+      });
+    }
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate && voiceSocket) {
+        voiceSocket.emit("voice_ice", {
+          to: peerId,
+          candidate: event.candidate
+        });
+      }
+    };
+
+    pc.ontrack = (event) => {
+      const audioEl = ensureRemoteAudio(peerId);
+      if (event.streams && event.streams[0]) {
+        audioEl.srcObject = event.streams[0];
+        audioEl.play().catch(() => {});
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+        closePeer(peerId);
+      }
+    };
+
+    if (initiator && voiceSocket) {
+      pc.createOffer()
+        .then(offer => pc.setLocalDescription(offer).then(() => offer))
+        .then(offer => {
+          voiceSocket.emit("voice_offer", {
+            to: peerId,
+            offer: offer,
+            userName: (typeof getCurrentUserLabel === "function" ? getCurrentUserLabel() : "مستخدم")
+          });
+        })
+        .catch(() => {});
+    }
+
+    return pc;
+  }
+
+  function closePeer(peerId) {
+    if (peerConnections[peerId]) {
+      try { peerConnections[peerId].close(); } catch (e) {}
+      delete peerConnections[peerId];
+    }
+    if (remoteAudios[peerId]) {
+      try { remoteAudios[peerId].remove(); } catch (e) {}
+      delete remoteAudios[peerId];
+    }
+  }
+
+  async function startVoiceBroadcast() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("المتصفح لا يدعم الوصول إلى الميكروفون.");
+      return false;
+    }
+    try {
+      if (!window.localAudioStream) {
+        window.localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+      window.localAudioStream.getAudioTracks().forEach(t => t.enabled = true);
+      isBroadcasting = true;
+
+      const statusEl = document.getElementById("voiceHardwareStatus");
+      if (statusEl) statusEl.textContent = "الميكروفون مفعل (بث مباشر) 🟢";
+
+      if (voiceSocket) {
+        voiceSocket.emit("voice_broadcaster_ready", {
+          userName: (typeof getCurrentUserLabel === "function" ? getCurrentUserLabel() : "مستخدم")
+        });
+      }
+      return true;
+    } catch (err) {
+      alert("تعذر الوصول للميكروفون. يرجى السماح بإذن الميكروفون من الإعدادات.");
+      return false;
+    }
+  }
+
+  function stopVoiceBroadcast() {
+    isBroadcasting = false;
+    if (window.localAudioStream) {
+      window.localAudioStream.getAudioTracks().forEach(t => t.enabled = false);
+    }
+    if (voiceSocket) {
+      voiceSocket.emit("voice_stop");
+    }
+    const statusEl = document.getElementById("voiceHardwareStatus");
+    if (statusEl) statusEl.textContent = "الميكروفون متوقف 🔴";
+  }
+
+  const origEnableMic = window.enableBrowserMic;
+  window.enableBrowserMic = async function() {
+    if (typeof origEnableMic === "function") {
+      try { await origEnableMic(); } catch (e) {}
+    }
+    return await startVoiceBroadcast();
+  };
+
+  if (voiceSocket) {
+    voiceSocket.on("voice_broadcaster_ready", (info) => {
+      const broadcasterId = info && (info.broadcasterId || info.from || info.id);
+      if (broadcasterId && broadcasterId !== voiceSocket.id) {
+        ensureRemoteAudio(broadcasterId);
+      }
+    });
+
+    voiceSocket.on("voice_offer", async ({ from, offer }) => {
+      if (!from || !offer) return;
+      const pc = createPeer(from, false);
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        voiceSocket.emit("voice_answer", { to: from, answer: answer });
+      } catch (e) {}
+    });
+
+    voiceSocket.on("voice_answer", async ({ from, answer }) => {
+      if (!from || !answer || !peerConnections[from]) return;
+      try {
+        await peerConnections[from].setRemoteDescription(new RTCSessionDescription(answer));
+      } catch (e) {}
+    });
+
+    voiceSocket.on("voice_ice", async ({ from, candidate }) => {
+      if (!from || !candidate) return;
+      const pc = peerConnections[from] || createPeer(from, false);
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (e) {}
+    });
+
+    voiceSocket.on("voice_stop", ({ broadcasterId }) => {
+      if (broadcasterId) closePeer(broadcasterId);
+    });
+  }
+
+  const origMeetingAction = window.meetingAction;
+  if (typeof origMeetingAction === "function") {
+    window.meetingAction = async function(action, slot, target) {
+      if (action === "take_mic" || action === "join_mic" || action === "speak") {
+        await startVoiceBroadcast();
+      } else if (action === "leave_mic" || action === "down_mic") {
+        stopVoiceBroadcast();
+      }
+      return origMeetingAction.apply(this, arguments);
+    };
+  }
+})();
+</script>
+
+</script>
 </body>
 </html>
