@@ -225,3 +225,33 @@ app.post('/api/meeting/action', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
     console.log('✅ تطبيق نبض العزازة النفيعاب المطور يعمل على: http://127.0.0.1:3000/home');
 });
+
+
+// === Azaza Attendance & Exact Slot Sync ===
+(function() {
+  if (typeof io === "undefined" || !io || typeof io.on !== "function") return;
+  if (global.__azazaAttendanceSlotFixV1) return;
+  global.__azazaAttendanceSlotFixV1 = true;
+
+  const onlineUsers = new Map();
+
+  function emitAttendance() {
+    const count = io.engine && typeof io.engine.clientsCount === "number"
+      ? io.engine.clientsCount
+      : onlineUsers.size;
+    io.emit("attendance_update", { count, users: Array.from(onlineUsers.values()) });
+    io.emit("room_users_count", count);
+  }
+
+  io.on("connection", (socket) => {
+    onlineUsers.set(socket.id, { id: socket.id, joinedAt: Date.now() });
+    emitAttendance();
+
+    socket.on("disconnect", () => {
+      onlineUsers.delete(socket.id);
+      emitAttendance();
+    });
+  });
+
+  setInterval(emitAttendance, 4000);
+})();
